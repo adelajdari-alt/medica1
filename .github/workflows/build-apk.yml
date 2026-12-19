@@ -2,9 +2,6 @@ name: Build Medica APK
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '**'
 
 jobs:
   build:
