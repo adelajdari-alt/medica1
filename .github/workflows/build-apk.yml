@@ -44,7 +44,7 @@ jobs:
           echo "MEDICA_KEY_PASSWORD=${{ secrets.MEDICA_KEY_PASSWORD }}" >> "$GITHUB_ENV"
 
       - name: Build signed release APK
-        if: ${{ secrets.MEDICA_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.MEDICA_KEYSTORE_BASE64 != '' }}
         run: gradle --no-daemon assembleRelease
 
       - name: Build debug APK (fallback before signing setup)
