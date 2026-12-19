@@ -237,6 +237,17 @@ class MainActivity : Activity() {
         box.addView(text("کد تعرفه  ${t.code}${if(t.feature.isNotBlank()) "  ${t.feature}" else ""}",14f,blue,true))
         box.addView(text(t.title,17f,navy,true).apply{setPadding(0,dp(10),0,dp(8))})
         if(t.description.isNotBlank())box.addView(text(t.description,12f,muted).apply{setPadding(0,0,0,dp(10))})
+        val additiveNote=when(t.code){
+            "978005" -> "کد الحاقی (+): برای محاسبه ویزیت پزشک عمومی با سابقه بیش از ۱۵ سال، همراه کد اصلی 970000 ثبت شود."
+            "978000" -> "کد الحاقی (+): برای بیمار زیر ۱۲ سال، همراه کد ویزیت متخصص کودکان (970015)، فوق‌تخصص (970030) یا فلوشیپ (970035) ثبت شود."
+            else -> ""
+        }
+        if(additiveNote.isNotEmpty()){
+            val note=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=shape(Color.rgb(232,243,250),12);setPadding(dp(11),dp(10),dp(11),dp(10))}
+            note.addView(text("نحوه ثبت کد الحاقی",11.5f,blue,true))
+            note.addView(text(additiveNote,11.5f,ink).apply{setPadding(0,dp(4),0,0)})
+            box.addView(note,lp(b=10))
+        }
         listOf("ارزش نسبی کل" to fmt(t.total),"جزء حرفه‌ای" to fmt(t.professional),"جزء فنی" to fmt(t.technical),"ارزش بیهوشی" to t.anesthesia).forEach{pair->valueRow(box,pair.first,pair.second)}
         content.addView(box,lp(b=12))
         val rates=card();rates.addView(text("مبالغ به تفکیک نوع مرکز (ریال)",14f,navy,true))
