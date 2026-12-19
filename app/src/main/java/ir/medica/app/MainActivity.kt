@@ -200,9 +200,41 @@ class MainActivity : Activity() {
         .replace('٠','0').replace('١','1').replace('٢','2').replace('٣','3').replace('٤','4')
         .replace('٥','5').replace('٦','6').replace('٧','7').replace('٨','8').replace('٩','9')
         .lowercase(Locale.ROOT).trim()
+    // Offline Persian intent recognition: map common clinical phrases to verified tariff codes.
+    private fun semanticCodes(query:String):Set<String> {
+        val q=normalizeSearch(query).replace("ي","ی").replace("ك","ک")
+            .replace("‌"," ").replace(Regex("\\s+")," ")
+        val codes=linkedSetOf<String>()
+        val gpContext = q.contains("عمومی") || q.contains("پزشک") || q.contains("ویزیت") ||
+            q.contains("بالای") || q.contains("بیش از") || q.contains("۱۵") || q.contains("15")
+        val over15 = (q.contains("بالای") || q.contains("بیش از") || q.contains("بیشتر از")) &&
+            (q.contains("15") || q.contains("۱۵") || q.contains("پانزده"))
+        if(over15 && gpContext) {
+            codes.add("970000")
+            codes.add("978005")
+        }
+        val under12 = (q.contains("زیر") || q.contains("کمتر از") || q.contains("زیرِ")) &&
+            (q.contains("12") || q.contains("۱۲") || q.contains("دوازده"))
+        if(under12) {
+            codes.add("978000")
+            if(q.contains("فوق تخصص") || q.contains("فوق‌تخصص")) codes.add("970030")
+            else if(q.contains("فلوشیپ")) codes.add("970035")
+            else if(q.contains("متخصص") || q.contains("کودک") || q.contains("اطفال") || q.contains("ویزیت")) codes.add("970015")
+        }
+        return codes
+    }
+    private fun semanticDescription(query:String):String {
+        val codes=semanticCodes(query)
+        return when {
+            "978005" in codes -> "تشخیص عبارت: ویزیت پزشک عمومی با سابقه بیش از ۱۵ سال؛ کد پایه 970000 و کد الحاقی 978005"
+            "978000" in codes -> "تشخیص عبارت: ویزیت بیمار زیر ۱۲ سال؛ کد الحاقی 978000 به‌همراه کد ویزیت مرتبط"
+            else -> ""
+        }
+    }
     private fun matches(t:Tariff, query:String):Boolean {
         val q=normalizeSearch(query)
         if(q.isBlank()) return false
+        if(t.code in semanticCodes(query)) return true
         val marked=q.contains('+') || q.contains('#')
         val term=q.replace("+","").replace("#","").replace(" ","")
         if(term.isBlank()) return false
@@ -223,7 +255,8 @@ class MainActivity : Activity() {
                 val q=s?.toString()?.trim().orEmpty();results.removeAllViews()
                 if(q.isBlank()){count.text="جستجو بر اساس کد، عنوان یا شرح خدمت";return}
                 val found=data.asSequence().filter{matches(it,q)}.take(80).toList()
-                count.text="${found.size} نتیجه"
+                val intent=semanticDescription(q)
+                count.text=if(intent.isNotEmpty()) "${found.size} نتیجه  •  $intent" else "${found.size} نتیجه"
                 if(found.isEmpty())results.addView(empty("نتیجه‌ای پیدا نشد","عبارت یا کد تعرفه را بررسی کنید."))
                 else found.forEach{tariffCard(results,it)}
             }
