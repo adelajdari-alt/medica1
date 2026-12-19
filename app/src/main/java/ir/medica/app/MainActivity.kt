@@ -107,8 +107,14 @@ class MainActivity : Activity() {
     private fun shape(color:Int,r:Int=18)=GradientDrawable().apply{setColor(color);cornerRadius=dp(r).toFloat()}
     private fun blend(a:Int,b:Int)=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(a,b)).apply{cornerRadius=dp(22).toFloat()}
     private fun text(s:String,size:Float=14f,color:Int=ink,bold:Boolean=false)=TextView(this).apply{
-        text=s;textSize=size;setTextColor(color);if(bold)setTypeface(typeface,Typeface.BOLD)
-        gravity=Gravity.RIGHT or Gravity.CENTER_VERTICAL;textDirection=View.TEXT_DIRECTION_RTL;includeFontPadding=true
+        text=s;textSize=size;setTextColor(color)
+        typeface=Typeface.create("sans-serif",if(bold) Typeface.BOLD else Typeface.NORMAL)
+        textLocale=Locale("fa")
+        gravity=Gravity.RIGHT or Gravity.CENTER_VERTICAL
+        textDirection=View.TEXT_DIRECTION_FIRST_STRONG_RTL
+        layoutDirection=View.LAYOUT_DIRECTION_RTL
+        includeFontPadding=true
+        setLineSpacing(dp(2).toFloat(),1.0f)
     }
     private fun lp(w:Int=-1,h:Int=-2,b:Int=0)=LinearLayout.LayoutParams(w,h).apply{if(b>0)bottomMargin=dp(b)}
     private fun card()=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=shape(Color.WHITE,19);setPadding(dp(16),dp(15),dp(16),dp(15));elevation=dp(2).toFloat()}
@@ -194,12 +200,24 @@ class MainActivity : Activity() {
         addView(text(desc,11f,muted).apply{gravity=Gravity.CENTER})
     }
     private fun save(){getSharedPreferences("medica",0).edit().putStringSet("favorites",HashSet(favorites)).apply()}
-    private fun normalizeSearch(value:String):String = value
-        .replace('۰','0').replace('۱','1').replace('۲','2').replace('۳','3').replace('۴','4')
-        .replace('۵','5').replace('۶','6').replace('۷','7').replace('۸','8').replace('۹','9')
-        .replace('٠','0').replace('١','1').replace('٢','2').replace('٣','3').replace('٤','4')
-        .replace('٥','5').replace('٦','6').replace('٧','7').replace('٨','8').replace('٩','9')
-        .lowercase(Locale.ROOT).trim()
+    // Normalize Persian/Arabic text for reliable search regardless of keyboard or Unicode form.
+    private fun normalizeSearch(value:String):String {
+        val normalized=value
+            .replace('ي','ی').replace('ى','ی').replace('ئ','ی')
+            .replace('ك','ک')
+            .replace('أ','ا').replace('إ','ا').replace('آ','ا').replace('ٱ','ا')
+            .replace('ؤ','و').replace('ة','ه')
+            .replace('۰','0').replace('۱','1').replace('۲','2').replace('۳','3').replace('۴','4')
+            .replace('۵','5').replace('۶','6').replace('۷','7').replace('۸','8').replace('۹','9')
+            .replace('٠','0').replace('١','1').replace('٢','2').replace('٣','3').replace('٤','4')
+            .replace('٥','5').replace('٦','6').replace('٧','7').replace('٨','8').replace('٩','9')
+        return normalized.lowercase(Locale.ROOT)
+            .replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
+            .replace("\\u200c","").replace("\\u200d","")
+            .replace(Regex("[\\u200e\\u200f\\u202a-\\u202e]"), "")
+            .replace(Regex("[\\s\\u00a0]+"), " ")
+            .trim()
+    }
     // Offline Persian intent recognition: map common clinical phrases to verified tariff codes.
     private fun semanticCodes(query:String):Set<String> {
         val q=normalizeSearch(query).replace("ي","ی").replace("ك","ک")
@@ -265,7 +283,12 @@ class MainActivity : Activity() {
     }
     private fun searchInput(hintText:String)=EditText(this).apply{
         hint=hintText;textSize=14f;setSingleLine(true);background=shape(Color.WHITE,14);setTextColor(ink);setHintTextColor(muted)
-        textDirection=View.TEXT_DIRECTION_RTL;gravity=Gravity.CENTER_VERTICAL or Gravity.RIGHT;setPadding(dp(14),dp(13),dp(14),dp(13))
+        typeface=Typeface.create("sans-serif",Typeface.NORMAL)
+        textLocale=Locale("fa")
+        textDirection=View.TEXT_DIRECTION_FIRST_STRONG_RTL
+        layoutDirection=View.LAYOUT_DIRECTION_RTL
+        gravity=Gravity.CENTER_VERTICAL or Gravity.RIGHT
+        setPadding(dp(14),dp(13),dp(14),dp(13))
     }
     private fun tariffCard(parent:LinearLayout,t:Tariff){
         val box=card()
