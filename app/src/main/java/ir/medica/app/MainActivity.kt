@@ -35,9 +35,11 @@ private data class Tariff(
         return professional*professionalRate+technical*technicalRate
     }
     fun government()=rounded(governmentRaw())
-    // The government worksheet's "base share" ratio is code-specific:
-    // 21 listed codes use 70%; all other tariff rows use 30%.
-    private fun governmentBaseRatio():Double {
+    // Supplementary-insurance calculations use 70% of the government tariff
+    // as the basic-insurance share (per the workbook's calculation sheet).
+    fun baseShare()=rounded(governmentRaw()*0.70)
+    // The government worksheet lists code-specific patient franchise rates.
+    private fun governmentCopayRatio():Double {
         val n=code.toIntOrNull()?:return 0.30
         return if(n in setOf(
             970045,970050,970055,970090,970096,970097,970098,
@@ -45,8 +47,8 @@ private data class Tariff(
             979020,979025,979030,979060,979070,979080
         )) 0.70 else 0.30
     }
-    fun baseShare()=rounded(governmentRaw()*governmentBaseRatio())
-    fun governmentCopay()=rounded(governmentRaw()*(1.0-governmentBaseRatio()))
+    fun governmentCopay()=rounded(governmentRaw()*governmentCopayRatio())
+    fun governmentBaseShare()=government()-governmentCopay()
     private fun special():LongArray?=visitRates[code]
     fun privateRate():Long = special()?.get(0) ?: rounded(professional*(if(code.toIntOrNull()!=null && code.toInt()>=978010) 1040000.0 else 1850000.0)+technical*(if(code.toIntOrNull()!=null && code.toInt()>=978010) 4450000.0 else 5100000.0))
     fun charityRate():Long = special()?.get(2) ?: rounded(professional*1850000.0+technical*4340000.0)
@@ -264,7 +266,7 @@ class MainActivity : Activity() {
         facilityNames.forEachIndexed{idx,name->
             rates.addView(text(name,12f,blue,true).apply{setPadding(0,dp(10),0,dp(3))})
             valueRow(rates,"تعرفه",fmt(t.rate(idx)))
-            valueRow(rates,if(idx==3)"سهم پایه (۷۰٪)" else "مبلغ تکمیلی",fmt(if(idx==3)t.baseShare() else t.supplementary(idx)))
+            valueRow(rates,if(idx==3)"سهم بیمه پایه" else "مبلغ تکمیلی",fmt(if(idx==3)t.governmentBaseShare() else t.supplementary(idx)))
         }
         valueRow(rates,"فرانشیز دولتی",fmt(t.governmentCopay()))
         content.addView(rates,lp(b=12))
@@ -356,7 +358,7 @@ class MainActivity : Activity() {
         var total=0L;var base=0L;var supplement=0L
         basket.values.forEach{line->
             val t=line.tariff;val q=line.quantity
-            val tariff=t.rate(facility)*q;val baseLine=t.baseShare()*q
+            val tariff=t.rate(facility)*q;val baseLine=(if(facility==3)t.governmentBaseShare() else t.baseShare())*q
             val sup=if(facility==3)0L else t.supplementary(facility)*q
             total+=tariff;base+=baseLine;supplement+=sup
             val box=card()
@@ -375,8 +377,8 @@ class MainActivity : Activity() {
         summary.addView(text("خلاصه محاسبه",15f,navy,true))
         valueRow(summary,"نوع مرکز",facilityNames[facility])
         valueRow(summary,"جمع تعرفه خدمات",fmt(total)+" ریال")
-        valueRow(summary,"سهم پایه طبق کد تعرفه",fmt(base)+" ریال")
-        if(facility==3)valueRow(summary,"فرانشیز بیمار (۳۰٪)",fmt(basket.values.sumOf{it.tariff.governmentCopay()*it.quantity})+" ریال")
+        valueRow(summary,if(facility==3)"سهم بیمه پایه" else "سهم پایه محاسبات تکمیلی",fmt(base)+" ریال")
+        if(facility==3)valueRow(summary,"فرانشیز بیمار طبق کد",fmt(basket.values.sumOf{it.tariff.governmentCopay()*it.quantity})+" ریال")
         else valueRow(summary,"جمع مبلغ تکمیلی",fmt(supplement)+" ریال")
         parent.addView(summary,lp(b=10))
         basketWarnings().forEach{warning->
