@@ -264,6 +264,20 @@ class MainActivity : Activity() {
     private fun addToBasket(t:Tariff){
         val old=basket[t.code]
         if(old==null)basket[t.code]=BasketLine(t,1) else old.quantity++
+        when(t.code){
+            "978005" -> if(!basket.containsKey("970000"))
+                Toast.makeText(this,"کد 978005 الحاقی است؛ آن را همراه ویزیت پزشک عمومی (970000) ثبت کنید.",Toast.LENGTH_LONG).show()
+            "978000" -> if(!basket.keys.any{it in setOf("970015","970030","970035")})
+                Toast.makeText(this,"کد 978000 الحاقی است؛ آن را همراه کد ویزیت متخصص، فوق‌تخصص یا فلوشیپ کودکان ثبت کنید.",Toast.LENGTH_LONG).show()
+        }
+    }
+    private fun basketWarnings():List<String>{
+        val warnings=mutableListOf<String>()
+        if(basket.containsKey("978005") && !basket.containsKey("970000"))
+            warnings.add("کد 978005 برای سابقه بالای ۱۵ سال، باید همراه کد ویزیت پزشک عمومی 970000 باشد.")
+        if(basket.containsKey("978000") && !basket.keys.any{it in setOf("970015","970030","970035")})
+            warnings.add("کد 978000 برای بیمار زیر ۱۲ سال، باید همراه کد ویزیت متخصص 970015، فوق‌تخصص 970030 یا فلوشیپ 970035 کودکان باشد.")
+        return warnings
     }
     private fun calculator(){
         current="calc";nav();content.removeAllViews();section("محاسبه تعرفه خدمات","انتخاب نوع مرکز و افزودن یک یا چند خدمت")
@@ -334,6 +348,14 @@ class MainActivity : Activity() {
         if(facility==3)valueRow(summary,"فرانشیز بیمار (۳۰٪)",fmt(basket.values.sumOf{it.tariff.governmentCopay()*it.quantity})+" ریال")
         else valueRow(summary,"جمع مبلغ تکمیلی",fmt(supplement)+" ریال")
         parent.addView(summary,lp(b=10))
+        basketWarnings().forEach{warning->
+            val notice=card().apply{
+                background=shape(Color.rgb(255,247,230),14)
+                addView(text("نیازمند تکمیل کد الحاقی",12f,Color.rgb(145,91,12),true))
+                addView(text(warning,12f,Color.rgb(110,76,25)).apply{setPadding(0,dp(5),0,0)})
+            }
+            parent.addView(notice,lp(b=8))
+        }
         parent.addView(button("پاک کردن فهرست",false){basket.clear();renderBasket()})
     }
     private fun button(title:String,primary:Boolean,click:()->Unit):TextView=TextView(this).apply{
