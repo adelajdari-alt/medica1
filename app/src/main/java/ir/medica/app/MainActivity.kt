@@ -213,18 +213,25 @@ class MainActivity : Activity() {
         if(!sub.isNullOrBlank())v.addView(text(sub,12f,muted).apply{setPadding(0,dp(4),0,0)})
         content.addView(v,lp(b=14))
     }
-    private data class HomeCategory(val title:String,val subtitle:String,val icon:String,val prefix:String,val tint:Int)
+    private data class HomeCategory(val title:String,val subtitle:String,val icon:String,val keywords:List<String>,val mode:String,val tint:Int)
+    // Clinical grouping is based on service text, not the first digit of a tariff code.
     private val homeCategories by lazy { listOf(
-        HomeCategory("ویزیت","پزشک عمومی، متخصص و فوق‌تخصص","🩺","VISIT",Color.rgb(25,117,184)),
-        HomeCategory("پوست و بافت نرم","اقدامات و خدمات گروه اول","✚","1",Color.rgb(179,91,117)),
-        HomeCategory("ارتوپدی","استخوان، مفاصل و عضلات","🦴","2",Color.rgb(124,105,181)),
-        HomeCategory("گوش، حلق و بینی","خدمات و اعمال ENT","耳","3",Color.rgb(52,142,151)),
-        HomeCategory("دهان و فک","خدمات دهان و فک و صورت","◉","4",Color.rgb(198,133,61)),
-        HomeCategory("ادراری و تناسلی","کلیه و مجاری ادراری","♧","5",Color.rgb(70,143,112)),
-        HomeCategory("غدد و جراحی‌های مرتبط","تیروئید و سایر خدمات گروه شش","⬡","6",Color.rgb(150,115,72)),
-        HomeCategory("تصویربرداری","رادیولوژی، سونوگرافی و CT و MRI","▧","7",Color.rgb(39,132,190)),
-        HomeCategory("آزمایشگاه","آزمایش‌ها و خدمات تشخیصی","⚗","8",Color.rgb(45,151,128)),
-        HomeCategory("خدمات داخلی و درمانی","تزریقات، اقدامات و سایر خدمات","✚","9",Color.rgb(201,119,63))
+        HomeCategory("قلب و عروق","قلب، عروق و گردش خون","♥",listOf("قلب","عروق","کرونر","اکو","نوار قلب","آنژیو"),"clinical",Color.rgb(190,75,91)),
+        HomeCategory("تنفسی","ریه و راه‌های هوایی","◉",listOf("ریه","تنفس","برونش","ریوی","اسپیرومتری","پلور"),"clinical",Color.rgb(55,145,166)),
+        HomeCategory("گوارش","مری، معده، روده و کبد","胃",listOf("گوارش","مری","معده","روده","کولون","کبد","صفرا","آندوسکوپی","کولونوسکوپی"),"clinical",Color.rgb(190,132,65)),
+        HomeCategory("کلیه و ادراری","کلیه، مثانه و مجاری ادرار","♧",listOf("کلیه","ادرار","مثانه","پروستات","حالب","سنگ کلیه","دیالیز"),"clinical",Color.rgb(70,143,112)),
+        HomeCategory("مغز و اعصاب","مغز، اعصاب و ستون فقرات","✥",listOf("مغز","اعصاب","نورولوژی","نوار عصب","نوار مغز","نخاع","سیاتیک"),"clinical",Color.rgb(124,105,181)),
+        HomeCategory("غدد و متابولیسم","تیروئید، دیابت و هورمون‌ها","⬡",listOf("غدد","تیروئید","دیابت","هورمون","متابولیسم","پاراتیروئید"),"clinical",Color.rgb(150,115,72)),
+        HomeCategory("استخوان و عضلات","ارتوپدی، مفاصل و تاندون","🦴",listOf("استخوان","ارتوپدی","مفصل","عضله","تاندون","رباط","شکستگی","دیسک","زانو","شانه"),"clinical",Color.rgb(124,105,181)),
+        HomeCategory("پوست و بافت نرم","پوست، مو و ضایعات سطحی","✚",listOf("پوست","مو","ناخن","ضایعه پوستی","بافت نرم","زخم","سوختگی"),"clinical",Color.rgb(179,91,117)),
+        HomeCategory("گوش، حلق و بینی","شنوایی، سینوس و راه هوایی فوقانی","耳",listOf("گوش","حلق","بینی","سینوس","شنوایی","لوزه","حنجره","ادیومتری"),"clinical",Color.rgb(52,142,151)),
+        HomeCategory("چشم","بینایی، شبکیه و قرنیه","◉",listOf("چشم","شبکیه","قرنیه","عدسی","گلوکوم","بینایی","OCT","فوندوس"),"clinical",Color.rgb(65,130,180)),
+        HomeCategory("دهان و فک","دندان، دهان و فک و صورت","◉",listOf("دهان","دندان","فک","لثه","ارتودنسی","ایمپلنت"),"clinical",Color.rgb(198,133,61)),
+        HomeCategory("زنان و زایمان","بارداری، رحم و تخمدان","♀",listOf("زنان","رحم","تخمدان","بارداری","زایمان","مامایی","پستان"),"clinical",Color.rgb(177,95,137)),
+        HomeCategory("تصویربرداری","رادیولوژی، سونوگرافی، CT و MRI","▧",listOf("رادیوگرافی","سونوگرافی","سی تی","ct","mri","تصویربرداری","ماموگرافی","داپلر"),"prefix7",Color.rgb(39,132,190)),
+        HomeCategory("آزمایشگاه","آزمایش‌ها و خدمات تشخیصی","⚗",listOf("آزمایش","کشت","سرولوژی","هماتولوژی","بیوشیمی","pcr","cbc"),"prefix8",Color.rgb(45,151,128)),
+        HomeCategory("ویزیت","پزشک عمومی، متخصص و فوق‌تخصص","🩺",emptyList(),"visit",Color.rgb(25,117,184)),
+        HomeCategory("سایر خدمات درمانی","تزریقات، توانبخشی و خدمات متفرقه","✚",listOf("تزریق","فیزیوتراپی","توانبخشی","پانسمان","سرم","لیزر"),"prefix9",Color.rgb(201,119,63))
     ) }
     private fun home(){
         current="home";nav();content.removeAllViews()
@@ -277,19 +284,26 @@ class MainActivity : Activity() {
     }
     private fun openCategory(cat:HomeCategory){
         current="search";nav();content.removeAllViews()
-        section(cat.title,"فهرست خدمات این گروه؛ برای مشاهده جزئیات، هر مورد را انتخاب کنید")
+        section(cat.title,"خدمات مرتبط با این گروه؛ دسته‌بندی بر اساس عنوان و شرح خدمت")
         val input=searchInput("جستجو در این گروه...")
         content.addView(input,lp(b=9))
         val count=text("",11f,muted);content.addView(count,lp(b=8))
         val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};content.addView(results)
+        fun inCategory(t:Tariff):Boolean = when(cat.mode){
+            "visit" -> t.code.startsWith("970") || t.code.startsWith("978")
+            "prefix7" -> t.code.startsWith("7")
+            "prefix8" -> t.code.startsWith("8")
+            "prefix9" -> t.code.startsWith("9") && !t.code.startsWith("970") && !t.code.startsWith("978")
+            else -> {
+                val hay=normalizeSearch(t.title+" "+t.description+" "+t.feature)
+                cat.keywords.any { key -> hay.contains(normalizeSearch(key)) }
+            }
+        }
         fun render(q:String){
             results.removeAllViews()
-            val found=data.asSequence().filter { t ->
-                if(cat.prefix=="VISIT") t.code.startsWith("970") || t.code.startsWith("978")
-                else t.code.startsWith(cat.prefix)
-            }.filter { q.isBlank() || matches(it,q) }.take(100).toList()
-            count.text=if(q.isBlank()) "نمایش ${found.size} خدمت اول این گروه" else "${found.size} نتیجه"
-            if(found.isEmpty())results.addView(empty("خدمتی پیدا نشد","عبارت دیگری را جستجو کنید."))
+            val found=data.asSequence().filter{inCategory(it)}.filter{q.isBlank() || matches(it,q)}.take(100).toList()
+            count.text=if(q.isBlank()) "نمایش حداکثر ۱۰۰ خدمت مرتبط" else "${found.size} نتیجه"
+            if(found.isEmpty())results.addView(empty("خدمتی پیدا نشد","عبارت دیگری را جستجو کنید یا از جستجوی همه خدمات استفاده کنید."))
             else found.forEach{tariffCard(results,it)}
         }
         render("")
@@ -304,7 +318,8 @@ class MainActivity : Activity() {
             }
             override fun afterTextChanged(s:Editable?){}
         })
-        content.addView(button("بازگشت به داشبورد",false){home()}.apply{layoutParams=lp(-1,-2,0).apply{topMargin=dp(10)}})
+        content.addView(button("جستجو در همه تعرفه‌ها",true){search()}.apply{layoutParams=lp(-1,-2,0).apply{topMargin=dp(10)}})
+        content.addView(button("بازگشت به داشبورد",false){home()}.apply{layoutParams=lp(-1,-2,0).apply{topMargin=dp(8)}})
     }
     private fun tariffGuide(){
         current="home";nav();content.removeAllViews()
