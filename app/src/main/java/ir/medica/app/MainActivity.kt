@@ -182,6 +182,24 @@ class MainActivity : Activity() {
         addView(text(desc,11f,muted).apply{gravity=Gravity.CENTER})
     }
     private fun save(){getSharedPreferences("medica",0).edit().putStringSet("favorites",HashSet(favorites)).apply()}
+    private fun normalizeSearch(value:String):String = value
+        .replace('۰','0').replace('۱','1').replace('۲','2').replace('۳','3').replace('۴','4')
+        .replace('۵','5').replace('۶','6').replace('۷','7').replace('۸','8').replace('۹','9')
+        .replace('٠','0').replace('١','1').replace('٢','2').replace('٣','3').replace('٤','4')
+        .replace('٥','5').replace('٦','6').replace('٧','7').replace('٨','8').replace('٩','9')
+        .lowercase(Locale.ROOT).trim()
+    private fun matches(t:Tariff, query:String):Boolean {
+        val q=normalizeSearch(query)
+        if(q.isBlank()) return false
+        val marked=q.contains('+') || q.contains('#')
+        val term=q.replace("+","").replace("#","").replace(" ","")
+        if(term.isBlank()) return false
+        if(marked) return t.code.contains(term) && (t.feature.contains('+') || t.feature.contains('#'))
+        return normalizeSearch(t.code).contains(term) ||
+            normalizeSearch(t.title).contains(q) ||
+            normalizeSearch(t.description).contains(q) ||
+            normalizeSearch(t.feature).contains(q)
+    }
     private fun search(){
         current="search";nav();content.removeAllViews();section("جستجوی تعرفه‌ها","جستجو در بانک اطلاعاتی سال ۱۴۰۵")
         val input=searchInput("کد، عنوان یا شرح خدمت...");content.addView(input,lp(b=10))
@@ -192,7 +210,7 @@ class MainActivity : Activity() {
             override fun onTextChanged(s:CharSequence?,start:Int,before:Int,countChanged:Int){
                 val q=s?.toString()?.trim().orEmpty();results.removeAllViews()
                 if(q.isBlank()){count.text="جستجو بر اساس کد، عنوان یا شرح خدمت";return}
-                val found=data.asSequence().filter{it.code.contains(q)||it.title.contains(q,true)||it.description.contains(q,true)||it.feature.contains(q,true)}.take(80).toList()
+                val found=data.asSequence().filter{matches(it,q)}.take(80).toList()
                 count.text="${found.size} نتیجه"
                 if(found.isEmpty())results.addView(empty("نتیجه‌ای پیدا نشد","عبارت یا کد تعرفه را بررسی کنید."))
                 else found.forEach{tariffCard(results,it)}
@@ -216,7 +234,7 @@ class MainActivity : Activity() {
     private fun detail(t:Tariff){
         content.removeAllViews();section("جزئیات تعرفه","مبنای محاسبه: تعرفه‌های مرجع سال ۱۴۰۵")
         val box=card()
-        box.addView(text("کد تعرفه  ${t.code}",14f,blue,true))
+        box.addView(text("کد تعرفه  ${t.code}${if(t.feature.isNotBlank()) "  ${t.feature}" else ""}",14f,blue,true))
         box.addView(text(t.title,17f,navy,true).apply{setPadding(0,dp(10),0,dp(8))})
         if(t.description.isNotBlank())box.addView(text(t.description,12f,muted).apply{setPadding(0,0,0,dp(10))})
         listOf("ارزش نسبی کل" to fmt(t.total),"جزء حرفه‌ای" to fmt(t.professional),"جزء فنی" to fmt(t.technical),"ارزش بیهوشی" to t.anesthesia).forEach{pair->valueRow(box,pair.first,pair.second)}
@@ -267,11 +285,11 @@ class MainActivity : Activity() {
             override fun onTextChanged(s:CharSequence?,start:Int,before:Int,countChanged:Int){
                 val q=s?.toString()?.trim().orEmpty();results.removeAllViews()
                 if(q.isBlank())return
-                val found=data.asSequence().filter{it.code.contains(q)||it.title.contains(q,true)||it.description.contains(q,true)}.take(30).toList()
+                val found=data.asSequence().filter{matches(it,q)}.take(30).toList()
                 if(found.isEmpty())results.addView(empty("خدمتی پیدا نشد","کد یا عبارت دیگری را امتحان کنید."))
                 else found.forEach{t->
                     val row=card()
-                    row.addView(text("کد ${t.code}",11f,blue,true))
+                    row.addView(text("کد ${t.code}${if(t.feature.contains('+') || t.feature.contains('#')) "  ${t.feature}" else ""}",11f,blue,true))
                     row.addView(text(t.title,12.5f,navy,true).apply{setPadding(0,dp(5),0,dp(7))})
                     row.addView(text("تعرفه ${facilityNames[facility]}: ${fmt(t.rate(facility))} ریال",11f,muted))
                     row.addView(button("افزودن به فهرست",true){addToBasket(t);renderBasket();input.text.clear()})
@@ -297,7 +315,7 @@ class MainActivity : Activity() {
             val sup=if(facility==3)0L else t.supplementary(facility)*q
             total+=tariff;base+=baseLine;supplement+=sup
             val box=card()
-            box.addView(text("کد ${t.code}",11f,blue,true))
+            box.addView(text("کد ${t.code}${if(t.feature.contains('+') || t.feature.contains('#')) "  ${t.feature}" else ""}",11f,blue,true))
             box.addView(text(t.title,13f,navy,true).apply{setPadding(0,dp(5),0,dp(5))})
             box.addView(text("تعرفه واحد: ${fmt(t.rate(facility))} ریال",11f,muted))
             val controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
