@@ -35,8 +35,18 @@ private data class Tariff(
         return professional*professionalRate+technical*technicalRate
     }
     fun government()=rounded(governmentRaw())
-    fun baseShare()=rounded(governmentRaw()*0.70)
-    fun governmentCopay()=rounded(governmentRaw()*0.30)
+    // The government worksheet's "base share" ratio is code-specific:
+    // 21 listed codes use 70%; all other tariff rows use 30%.
+    private fun governmentBaseRatio():Double {
+        val n=code.toIntOrNull()?:return 0.30
+        return if(n in setOf(
+            970045,970050,970055,970090,970096,970097,970098,
+            978000,978005,978010,978015,979000,979005,979010,979015,
+            979020,979025,979030,979060,979070,979080
+        )) 0.70 else 0.30
+    }
+    fun baseShare()=rounded(governmentRaw()*governmentBaseRatio())
+    fun governmentCopay()=rounded(governmentRaw()*(1.0-governmentBaseRatio()))
     private fun special():LongArray?=visitRates[code]
     fun privateRate():Long = special()?.get(0) ?: rounded(professional*(if(code.toIntOrNull()!=null && code.toInt()>=978010) 1040000.0 else 1850000.0)+technical*(if(code.toIntOrNull()!=null && code.toInt()>=978010) 4450000.0 else 5100000.0))
     fun charityRate():Long = special()?.get(2) ?: rounded(professional*1850000.0+technical*4340000.0)
@@ -256,7 +266,7 @@ class MainActivity : Activity() {
             valueRow(rates,"تعرفه",fmt(t.rate(idx)))
             valueRow(rates,if(idx==3)"سهم پایه (۷۰٪)" else "مبلغ تکمیلی",fmt(if(idx==3)t.baseShare() else t.supplementary(idx)))
         }
-        valueRow(rates,"فرانشیز دولتی (۳۰٪)",fmt(t.governmentCopay()))
+        valueRow(rates,"فرانشیز دولتی",fmt(t.governmentCopay()))
         content.addView(rates,lp(b=12))
         content.addView(button("افزودن به محاسبه",true){addToBasket(t);calculator()})
         content.addView(button("بازگشت به جستجو",false){search()}.apply{layoutParams=lp(b=8)})
@@ -365,7 +375,7 @@ class MainActivity : Activity() {
         summary.addView(text("خلاصه محاسبه",15f,navy,true))
         valueRow(summary,"نوع مرکز",facilityNames[facility])
         valueRow(summary,"جمع تعرفه خدمات",fmt(total)+" ریال")
-        valueRow(summary,"سهم پایه (۷۰٪ تعرفه دولتی)",fmt(base)+" ریال")
+        valueRow(summary,"سهم پایه طبق کد تعرفه",fmt(base)+" ریال")
         if(facility==3)valueRow(summary,"فرانشیز بیمار (۳۰٪)",fmt(basket.values.sumOf{it.tariff.governmentCopay()*it.quantity})+" ریال")
         else valueRow(summary,"جمع مبلغ تکمیلی",fmt(supplement)+" ریال")
         parent.addView(summary,lp(b=10))
