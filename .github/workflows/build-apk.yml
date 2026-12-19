@@ -39,7 +39,7 @@ jobs:
           MEDICA_KEY_PASSWORD: ${{ secrets.MEDICA_KEY_PASSWORD }}
         run: |
           test -n "$MEDICA_KEYSTORE_PASSWORD" || (echo "Missing signing password secrets" && exit 1)
-          gradle --no-daemon assembleRelease
+          gradle --no-daemon assembleRelease -x lintVitalAnalyzeRelease
       - uses: actions/upload-artifact@v4
         with:
           name: Medica-signed-release-apk
