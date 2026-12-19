@@ -154,6 +154,18 @@ class MainActivity : Activity() {
             }
         }
     }
+    private fun confirmExit(){
+        android.app.AlertDialog.Builder(this)
+            .setTitle("خروج از Medica")
+            .setMessage("آیا مطمئن هستید که می‌خواهید از برنامه خارج شوید؟")
+            .setNegativeButton("ادامه کار",null)
+            .setPositiveButton("خروج"){_,_->finish()}
+            .show()
+    }
+    @Suppress("DEPRECATION")
+    override fun onBackPressed(){
+        if(current!="home") home() else confirmExit()
+    }
     private fun loadingState(){
         content.removeAllViews()
         val panel=card().apply {
@@ -171,6 +183,12 @@ class MainActivity : Activity() {
         brand.addView(text("MEDICA",16f,Color.WHITE,true))
         brand.addView(text("سامانه تخصصی تعرفه و ارزیابی درمان",10.5f,Color.rgb(190,211,228)))
         head.addView(brand,LinearLayout.LayoutParams(0,-2,1f))
+        head.addView(TextView(this).apply{
+            text="⏻";textSize=25f;gravity=Gravity.CENTER;setTextColor(Color.WHITE)
+            contentDescription="خروج از برنامه"
+            setPadding(dp(10),dp(6),dp(10),dp(6))
+            setOnClickListener{confirmExit()}
+        },lp(dp(44),dp(44)))
         head.addView(ImageView(this).apply{setImageResource(R.drawable.ic_medica_logo);scaleType=ImageView.ScaleType.FIT_CENTER},lp(dp(48),dp(48)))
         root.addView(head)
         val scroll=ScrollView(this).apply{isFillViewport=true;clipToPadding=false}
