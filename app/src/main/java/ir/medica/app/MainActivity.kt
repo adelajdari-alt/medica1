@@ -20,9 +20,23 @@ private data class Tariff(
     val total:Double, val professional:Double, val technical:Double, val anesthesia:String
 ) {
     private fun rounded(v:Double)=v.roundToLong()
-    fun government()=rounded(professional*553500.0+technical*1140000.0)
-    fun baseShare()=rounded(government()*0.70)
-    fun governmentCopay()=government()-baseShare()
+    private fun governmentCoefficients():Pair<Double,Double>{
+        val n=code.toIntOrNull()?:return 553500.0 to 1140000.0
+        // Exact coefficient groups from the 1405 government tariff worksheet.
+        val labAndSelected = (n in 800020..806999) || (n in 810020..810999) ||
+            (n in 881000..881999) || n in setOf(900000,900005,900010,900015,900016,900470)
+        if(labAndSelected) return 790000.0 to 1630000.0
+        val specialTechnical = n in setOf(900146,900150,900153,900440,900445,900450,900455,900475,900476,900477,900480,900485,900490,900495,900500,900501,900502,900505,900506,900510,900515,900520,900525,900526,900527,900530,900535,900540,900541,900542,900545,900546,900550,900555,900556,900560,900565,900570,900575,900580,900581,900585,900590,900591,900595,900600,900605,900610,900620,900621,900625,900626,901255,901260,901265,901270,901275,901285,901290,901295,901300,901302,901305,901310,901311,901640,901645,901646,901647,901650,901655,901656,901660,901662,901665,901670,901673,901675,901676,901677,901680,901683,901685,901690,901691,901692,901693,901694,901695,901696,901697,901698,901699,901700,901705,901706,901710,901711,901715,901720,901725,901820,901825,901826,901827)
+        if(specialTechnical) return 790000.0 to 1140000.0
+        return 553500.0 to 1140000.0
+    }
+    private fun governmentRaw():Double{
+        val (professionalRate,technicalRate)=governmentCoefficients()
+        return professional*professionalRate+technical*technicalRate
+    }
+    fun government()=rounded(governmentRaw())
+    fun baseShare()=rounded(governmentRaw()*0.70)
+    fun governmentCopay()=rounded(governmentRaw()*0.30)
     private fun special():LongArray?=visitRates[code]
     fun privateRate():Long = special()?.get(0) ?: rounded(professional*(if(code.toIntOrNull()!=null && code.toInt()>=978010) 1040000.0 else 1850000.0)+technical*(if(code.toIntOrNull()!=null && code.toInt()>=978010) 4450000.0 else 5100000.0))
     fun charityRate():Long = special()?.get(2) ?: rounded(professional*1850000.0+technical*4340000.0)
