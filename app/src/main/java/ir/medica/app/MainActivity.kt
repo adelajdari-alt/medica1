@@ -2,6 +2,8 @@ package ir.medica.app
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -91,6 +93,10 @@ class MainActivity : Activity() {
     private val ink=Color.rgb(34,49,63)
     private val muted=Color.rgb(111,127,144)
     private val data= mutableListOf<Tariff>()
+    private val searchIndex= mutableMapOf<String,String>()
+    private val mainHandler=Handler(Looper.getMainLooper())
+    private val loader=java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var dataReady=false
     private val favorites= mutableSetOf<String>()
     private val basket= linkedMapOf<String,BasketLine>()
     private lateinit var root:LinearLayout
@@ -123,16 +129,39 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor=navy;window.navigationBarColor=Color.WHITE
         window.decorView.layoutDirection=View.LAYOUT_DIRECTION_RTL
-        try{
-            val a=JSONArray(assets.open("tariffs_1405.json").bufferedReader().use{it.readText()})
-            for(i in 0 until a.length()){
-                val o=a.getJSONObject(i)
-                data.add(Tariff(o.optString("code"),o.optString("feature"),o.optString("title"),o.optString("description"),
-                    o.optDouble("total"),o.optDouble("professional"),o.optDouble("technical"),o.optString("anesthesia")))
-            }
-        }catch(e:Exception){Toast.makeText(this,"خطا در بارگذاری بانک تعرفه‌ها",Toast.LENGTH_LONG).show()}
         favorites.addAll(getSharedPreferences("medica",0).getStringSet("favorites",emptySet())?:emptySet())
-        shell();home()
+        shell()
+        loadingState()
+        loader.execute {
+            var loadError=false
+            try {
+                val a=JSONArray(assets.open("tariffs_1405.json").bufferedReader().use{it.readText()})
+                val loaded=ArrayList<Tariff>(a.length())
+                for(i in 0 until a.length()){
+                    val o=a.getJSONObject(i)
+                    loaded.add(Tariff(o.optString("code"),o.optString("feature"),o.optString("title"),o.optString("description"),
+                        o.optDouble("total"),o.optDouble("professional"),o.optDouble("technical"),o.optString("anesthesia")))
+                }
+                data.addAll(loaded)
+                loaded.forEach { t -> searchIndex[t.code]=normalizeSearch(listOf(t.code,t.title,t.description,t.feature).joinToString(" ")) }
+            } catch(e:Exception) { loadError=true }
+            mainHandler.post {
+                dataReady=!loadError
+                if(loadError) {
+                    content.removeAllViews()
+                    content.addView(empty("بارگذاری بانک تعرفه ناموفق بود","برنامه را دوباره اجرا کنید."))
+                } else home()
+            }
+        }
+    }
+    private fun loadingState(){
+        content.removeAllViews()
+        val panel=card().apply {
+            gravity=Gravity.CENTER
+            addView(text("در حال آماده‌سازی بانک تعرفه‌ها",15f,navy,true).apply{gravity=Gravity.CENTER})
+            addView(text("لطفاً چند لحظه صبر کنید",12f,muted).apply{gravity=Gravity.CENTER;setPadding(0,dp(8),0,0)})
+        }
+        content.addView(panel,lp(b=12))
     }
     private fun shell(){
         root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(page)}
@@ -173,16 +202,27 @@ class MainActivity : Activity() {
         hero.addView(text("تعرفه‌های درمان ۱۴۰۵",23f,Color.WHITE,true).apply{setPadding(0,dp(8),0,dp(5))})
         hero.addView(text("جستجو و محاسبه تعرفه چهار گروه مرکز درمانی",12f,Color.WHITE))
         hero.addView(button("شروع محاسبه تعرفه",true){calculator()}.apply{layoutParams=lp(-1,-2,0).apply{topMargin=dp(16)}})
+        hero.addView(button("جستجوی تعرفه‌ها",false){search()}.apply{layoutParams=lp(-1,-2,0).apply{topMargin=dp(8)}})
         content.addView(hero,lp(b=18))
         val stats=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
         stats.addView(stat(data.size.toString(),"رکورد تعرفه"),LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(7)})
         stats.addView(stat(favorites.size.toString(),"مورد ذخیره‌شده"),LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(7)})
-        content.addView(stats,lp(b=22))
-        section("دسترسی سریع","ابزارهای پرکاربرد ارزیابی")
-        actionRow("محاسبه چند خدمت","انتخاب نوع مرکز، افزودن خدمات و تعداد"){calculator()}
-        actionRow("جستجوی بانک تعرفه","جستجو بر اساس کد، عنوان و شرح خدمت"){search()}
-        actionRow("علاقه‌مندی‌های من","دسترسی سریع به کدهای منتخب"){saved()}
-        content.addView(text("MEDICA  |  تعرفه‌های درمان ۱۴۰۵",10f,muted).apply{gravity=Gravity.CENTER;setPadding(0,dp(20),0,dp(8))})
+        content.addView(stats,lp(b=12))
+        section("شروع سریع","علاقه‌مندی‌ها از نوار پایین در دسترس هستند")
+        content.addView(button("درباره Medica",false){about()}.apply{layoutParams=lp(-1,-2,0).apply{topMargin=dp(4)}})
+    }
+    private fun about(){
+        current="home";nav();content.removeAllViews()
+        section("درباره Medica","سامانه تخصصی جستجو و محاسبه تعرفه خدمات درمانی")
+        val box=card()
+        box.addView(text("MEDICA",22f,navy,true))
+        box.addView(text("نسخه ۱.۲.۰",12f,blue,true).apply{setPadding(0,dp(5),0,dp(10))})
+        box.addView(text("Medica با هدف دسترسی سریع، دقیق و آفلاین به اطلاعات تعرفه‌های درمانی و محاسبه مبالغ خدمات طراحی شده است.",13f,ink))
+        box.addView(text("مالک و صاحب امتیاز",12f,muted,true).apply{setPadding(0,dp(18),0,dp(4))})
+        box.addView(text("عادل اژدری",15f,navy,true))
+        box.addView(text("بانک اطلاعاتی: تعرفه‌های مرجع سال ۱۴۰۵",11f,muted).apply{setPadding(0,dp(14),0,0)})
+        content.addView(box,lp(b=12))
+        content.addView(button("بازگشت به خانه",true){home()})
     }
     private fun stat(value:String,caption:String)=card().apply{
         addView(text(value,24f,navy,true).apply{setPadding(0,dp(4),0,dp(4))});addView(text(caption,11f,muted))
@@ -213,7 +253,7 @@ class MainActivity : Activity() {
             .replace('٥','5').replace('٦','6').replace('٧','7').replace('٨','8').replace('٩','9')
         return normalized.lowercase(Locale.ROOT)
             .replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
-            .replace("\\u200c","").replace("\\u200d","")
+            .replace("\u200c","").replace("\u200d","")
             .replace(Regex("[\\u200e\\u200f\\u202a-\\u202e]"), "")
             .replace(Regex("[\\s\\u00a0]+"), " ")
             .trim()
@@ -257,26 +297,31 @@ class MainActivity : Activity() {
         val term=q.replace("+","").replace("#","").replace(" ","")
         if(term.isBlank()) return false
         if(marked) return t.code.contains(term) && (t.feature.contains('+') || t.feature.contains('#'))
-        return normalizeSearch(t.code).contains(term) ||
-            normalizeSearch(t.title).contains(q) ||
-            normalizeSearch(t.description).contains(q) ||
-            normalizeSearch(t.feature).contains(q)
+        return normalizeSearch(t.code).contains(term) || (searchIndex[t.code]?.contains(q) == true)
     }
     private fun search(){
         current="search";nav();content.removeAllViews();section("جستجوی تعرفه‌ها","جستجو در بانک اطلاعاتی سال ۱۴۰۵")
+        if(!dataReady){content.addView(empty("بانک تعرفه در حال آماده‌سازی است","چند لحظه دیگر دوباره تلاش کنید."));return}
         val input=searchInput("کد، عنوان یا شرح خدمت...");content.addView(input,lp(b=10))
         val count=text("برای مشاهده نتایج، عبارت موردنظر را وارد کنید.",12f,muted);content.addView(count,lp(b=8))
         val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};content.addView(results)
+        var pending:Runnable?=null
         input.addTextChangedListener(object:TextWatcher{
             override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
             override fun onTextChanged(s:CharSequence?,start:Int,before:Int,countChanged:Int){
-                val q=s?.toString()?.trim().orEmpty();results.removeAllViews()
+                val q=s?.toString()?.trim().orEmpty()
+                pending?.let{mainHandler.removeCallbacks(it)}
+                results.removeAllViews()
                 if(q.isBlank()){count.text="جستجو بر اساس کد، عنوان یا شرح خدمت";return}
-                val found=data.asSequence().filter{matches(it,q)}.take(80).toList()
-                val intent=semanticDescription(q)
-                count.text=if(intent.isNotEmpty()) "${found.size} نتیجه  •  $intent" else "${found.size} نتیجه"
-                if(found.isEmpty())results.addView(empty("نتیجه‌ای پیدا نشد","عبارت یا کد تعرفه را بررسی کنید."))
-                else found.forEach{tariffCard(results,it)}
+                val task=Runnable {
+                    val found=data.asSequence().filter{matches(it,q)}.take(40).toList()
+                    val intent=semanticDescription(q)
+                    count.text=if(intent.isNotEmpty()) "${found.size} نتیجه  •  $intent" else "${found.size} نتیجه"
+                    if(found.isEmpty())results.addView(empty("نتیجه‌ای پیدا نشد","عبارت یا کد تعرفه را بررسی کنید."))
+                    else found.forEach{tariffCard(results,it)}
+                }
+                pending=task
+                mainHandler.postDelayed(task,180)
             }
             override fun afterTextChanged(s:Editable?){}
         })
@@ -383,21 +428,28 @@ class MainActivity : Activity() {
         content.addView(text("افزودن خدمت",14f,navy,true).apply{setPadding(0,0,0,dp(6))})
         val input=searchInput("کد یا نام خدمت را جستجو کنید");content.addView(input,lp(b=8))
         val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};content.addView(results,lp(b=14))
+        var pending:Runnable?=null
         input.addTextChangedListener(object:TextWatcher{
             override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
             override fun onTextChanged(s:CharSequence?,start:Int,before:Int,countChanged:Int){
-                val q=s?.toString()?.trim().orEmpty();results.removeAllViews()
+                val q=s?.toString()?.trim().orEmpty()
+                pending?.let{mainHandler.removeCallbacks(it)}
+                results.removeAllViews()
                 if(q.isBlank())return
-                val found=data.asSequence().filter{matches(it,q)}.take(30).toList()
-                if(found.isEmpty())results.addView(empty("خدمتی پیدا نشد","کد یا عبارت دیگری را امتحان کنید."))
-                else found.forEach{t->
-                    val row=card()
-                    row.addView(text("کد ${t.code}${if(t.feature.contains('+') || t.feature.contains('#')) "  ${t.feature}" else ""}",11f,blue,true))
-                    row.addView(text(t.title,12.5f,navy,true).apply{setPadding(0,dp(5),0,dp(7))})
-                    row.addView(text("تعرفه ${facilityNames[facility]}: ${fmt(t.rate(facility))} ریال",11f,muted))
-                    row.addView(button("افزودن به فهرست",true){addToBasket(t);renderBasket();input.text.clear()})
-                    results.addView(row,lp(b=8))
+                val task=Runnable {
+                    val found=data.asSequence().filter{matches(it,q)}.take(20).toList()
+                    if(found.isEmpty())results.addView(empty("خدمتی پیدا نشد","کد یا عبارت دیگری را امتحان کنید."))
+                    else found.forEach{t->
+                        val row=card()
+                        row.addView(text("کد ${t.code}${if(t.feature.contains('+') || t.feature.contains('#')) "  ${t.feature}" else ""}",11f,blue,true))
+                        row.addView(text(t.title,12.5f,navy,true).apply{setPadding(0,dp(5),0,dp(7))})
+                        row.addView(text("تعرفه ${facilityNames[facility]}: ${fmt(t.rate(facility))} ریال",11f,muted))
+                        row.addView(button("افزودن به فهرست",true){addToBasket(t);renderBasket();input.text.clear()})
+                        results.addView(row,lp(b=8))
+                    }
                 }
+                pending=task
+                mainHandler.postDelayed(task,180)
             }
             override fun afterTextChanged(s:Editable?){}
         })
