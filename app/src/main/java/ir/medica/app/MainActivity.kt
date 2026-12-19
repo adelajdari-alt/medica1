@@ -62,7 +62,7 @@ class MainActivity : Activity() {
         brand.addView(text("MEDICA  •  مدیکا",16f,Color.WHITE,true))
         brand.addView(text("سامانه تخصصی تعرفه و ارزیابی درمان",10.5f,Color.rgb(190,211,228)))
         head.addView(brand,LinearLayout.LayoutParams(0,-2,1f))
-        head.addView(TextView(this).apply{text="M";textSize=21f;typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER;setTextColor(Color.WHITE);background=shape(blue,14)},lp(dp(42),dp(42)))
+        head.addView(ImageView(this).apply{setImageResource(ir.medica.app.R.drawable.ic_medica_logo);scaleType=ImageView.ScaleType.FIT_CENTER},lp(dp(48),dp(48)))
         root.addView(head)
         val scroll=ScrollView(this).apply{isFillViewport=true;clipToPadding=false}
         content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(17),dp(19),dp(17),dp(22))}
