@@ -195,21 +195,112 @@ class MainActivity : Activity() {
         if(!sub.isNullOrBlank())v.addView(text(sub,12f,muted).apply{setPadding(0,dp(4),0,0)})
         content.addView(v,lp(b=14))
     }
+    private data class HomeCategory(val title:String,val subtitle:String,val icon:String,val prefix:String,val tint:Int)
+    private val homeCategories by lazy { listOf(
+        HomeCategory("ویزیت","پزشک عمومی، متخصص و فوق‌تخصص","🩺","VISIT",Color.rgb(25,117,184)),
+        HomeCategory("پوست و بافت نرم","اقدامات و خدمات گروه اول","✚","1",Color.rgb(179,91,117)),
+        HomeCategory("ارتوپدی","استخوان، مفاصل و عضلات","🦴","2",Color.rgb(124,105,181)),
+        HomeCategory("گوش، حلق و بینی","خدمات و اعمال ENT","耳","3",Color.rgb(52,142,151)),
+        HomeCategory("دهان و فک","خدمات دهان و فک و صورت","◉","4",Color.rgb(198,133,61)),
+        HomeCategory("ادراری و تناسلی","کلیه و مجاری ادراری","♧","5",Color.rgb(70,143,112)),
+        HomeCategory("غدد و جراحی‌های مرتبط","تیروئید و سایر خدمات گروه شش","⬡","6",Color.rgb(150,115,72)),
+        HomeCategory("تصویربرداری","رادیولوژی، سونوگرافی و CT و MRI","▧","7",Color.rgb(39,132,190)),
+        HomeCategory("آزمایشگاه","آزمایش‌ها و خدمات تشخیصی","⚗","8",Color.rgb(45,151,128)),
+        HomeCategory("خدمات داخلی و درمانی","تزریقات، اقدامات و سایر خدمات","✚","9",Color.rgb(201,119,63))
+    ) }
     private fun home(){
         current="home";nav();content.removeAllViews()
-        val hero=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=blend(navy,blue);setPadding(dp(20),dp(20),dp(20),dp(20))}
-        hero.addView(text("نسخه مرجع تعرفه‌های پزشکی",12f,Color.rgb(205,229,244),true))
-        hero.addView(text("تعرفه‌های درمان ۱۴۰۵",23f,Color.WHITE,true).apply{setPadding(0,dp(8),0,dp(5))})
-        hero.addView(text("جستجو و محاسبه تعرفه چهار گروه مرکز درمانی",12f,Color.WHITE))
-        hero.addView(button("شروع محاسبه تعرفه",true){calculator()}.apply{layoutParams=lp(-1,-2,0).apply{topMargin=dp(16)}})
-        hero.addView(button("جستجوی تعرفه‌ها",false){search()}.apply{layoutParams=lp(-1,-2,0).apply{topMargin=dp(8)}})
-        content.addView(hero,lp(b=18))
-        val stats=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        stats.addView(stat(data.size.toString(),"رکورد تعرفه"),LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(7)})
-        stats.addView(stat(favorites.size.toString(),"مورد ذخیره‌شده"),LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(7)})
-        content.addView(stats,lp(b=12))
-        section("شروع سریع","علاقه‌مندی‌ها از نوار پایین در دسترس هستند")
-        content.addView(button("درباره Medica",false){about()}.apply{layoutParams=lp(-1,-2,0).apply{topMargin=dp(4)}})
+        val hero=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=blend(navy,blue);setPadding(dp(19),dp(17),dp(19),dp(17))}
+        hero.addView(text("به Medica خوش آمدید",12f,Color.rgb(205,229,244),true))
+        hero.addView(text("تعرفه‌های درمان ۱۴۰۵",22f,Color.WHITE,true).apply{setPadding(0,dp(5),0,dp(5))})
+        hero.addView(text("برای پیدا کردن خدمت، از دسته‌بندی‌های زیر شروع کنید.",12f,Color.WHITE))
+        content.addView(hero,lp(b=16))
+        section("دسته‌بندی خدمات پزشکی","جستجو بر اساس گروه خدمت؛ حتی بدون دانستن کد")
+        val grid=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        homeCategories.chunked(2).forEach { pair ->
+            val line=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+            pair.forEach { cat ->
+                line.addView(categoryTile(cat){openCategory(cat)},LinearLayout.LayoutParams(0,-2,1f).apply{
+                    if(line.childCount==0) marginEnd=dp(6) else marginStart=dp(6)
+                })
+            }
+            if(pair.size==1) line.addView(View(this),LinearLayout.LayoutParams(0,dp(1),1f))
+            grid.addView(line,lp(b=9))
+        }
+        content.addView(grid,lp(b=13))
+        section("محاسبات و ابزارها")
+        val tools=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+        tools.addView(toolTile("∑","محاسبه تعرفه","چند خدمت و نوع مرکز"){calculator()},LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(5)})
+        tools.addView(toolTile("◈","ضرایب و تعرفه‌ها","راهنمای انواع مراکز"){tariffGuide()},LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(5)})
+        content.addView(tools,lp(b=10))
+        val shortcuts=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+        shortcuts.addView(button("⌕  جستجوی همه خدمات",false){search()},LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(5)})
+        shortcuts.addView(button("درباره Medica",false){about()},LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(5)})
+        content.addView(shortcuts)
+    }
+    private fun categoryTile(cat:HomeCategory,click:()->Unit)=LinearLayout(this).apply{
+        orientation=LinearLayout.VERTICAL;background=shape(Color.WHITE,17);setPadding(dp(12),dp(12),dp(12),dp(12))
+        elevation=dp(2).toFloat();minimumHeight=dp(116);gravity=Gravity.CENTER
+        addView(TextView(this@MainActivity).apply{
+            text=cat.icon;textSize=27f;gravity=Gravity.CENTER;setTextColor(cat.tint)
+            background=shape(Color.rgb(239,245,250),16);setPadding(dp(12),dp(8),dp(12),dp(8))
+        },lp(dp(54),dp(50),8))
+        addView(text(cat.title,13f,navy,true).apply{gravity=Gravity.CENTER;textAlignment=View.TEXT_ALIGNMENT_CENTER})
+        addView(text(cat.subtitle,10f,muted).apply{gravity=Gravity.CENTER;textAlignment=View.TEXT_ALIGNMENT_CENTER;setPadding(0,dp(4),0,0)})
+        setOnClickListener{click()}
+    }
+    private fun toolTile(icon:String,title:String,subtitle:String,click:()->Unit)=LinearLayout(this).apply{
+        orientation=LinearLayout.VERTICAL;background=shape(Color.WHITE,16);setPadding(dp(13),dp(13),dp(13),dp(13))
+        elevation=dp(1).toFloat()
+        addView(text(icon,24f,blue,true).apply{gravity=Gravity.CENTER})
+        addView(text(title,13f,navy,true).apply{gravity=Gravity.CENTER;textAlignment=View.TEXT_ALIGNMENT_CENTER;setPadding(0,dp(6),0,dp(3))})
+        addView(text(subtitle,10f,muted).apply{gravity=Gravity.CENTER;textAlignment=View.TEXT_ALIGNMENT_CENTER})
+        setOnClickListener{click()}
+    }
+    private fun openCategory(cat:HomeCategory){
+        current="search";nav();content.removeAllViews()
+        section(cat.title,"فهرست خدمات این گروه؛ برای مشاهده جزئیات، هر مورد را انتخاب کنید")
+        val input=searchInput("جستجو در این گروه...")
+        content.addView(input,lp(b=9))
+        val count=text("",11f,muted);content.addView(count,lp(b=8))
+        val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};content.addView(results)
+        fun render(q:String){
+            results.removeAllViews()
+            val found=data.asSequence().filter { t ->
+                if(cat.prefix=="VISIT") t.code.startsWith("970") || t.code.startsWith("978")
+                else t.code.startsWith(cat.prefix)
+            }.filter { q.isBlank() || matches(it,q) }.take(100).toList()
+            count.text=if(q.isBlank()) "نمایش ${found.size} خدمت اول این گروه" else "${found.size} نتیجه"
+            if(found.isEmpty())results.addView(empty("خدمتی پیدا نشد","عبارت دیگری را جستجو کنید."))
+            else found.forEach{tariffCard(results,it)}
+        }
+        render("")
+        var pending:Runnable?=null
+        input.addTextChangedListener(object:TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){
+                pending?.let{mainHandler.removeCallbacks(it)}
+                val q=s?.toString()?.trim().orEmpty()
+                val task=Runnable{render(q)}
+                pending=task;mainHandler.postDelayed(task,160)
+            }
+            override fun afterTextChanged(s:Editable?){}
+        })
+        content.addView(button("بازگشت به داشبورد",false){home()}.apply{layoutParams=lp(-1,-2,0).apply{topMargin=dp(10)}})
+    }
+    private fun tariffGuide(){
+        current="home";nav();content.removeAllViews()
+        section("ضرایب و تعرفه‌ها","راهنمای محاسبه بر اساس نوع مرکز درمانی")
+        val descriptions=listOf(
+            "خصوصی" to "محاسبه بر اساس ضرایب و مبالغ تعرفه بخش خصوصی؛",
+            "خیریه" to "تعرفه مراکز خیریه با ضرایب و مبالغ مستقل؛",
+            "عمومی غیردولتی" to "تعرفه مراکز عمومی غیردولتی؛",
+            "دولتی" to "محاسبه جزء حرفه‌ای و فنی، سهم بیمه پایه و فرانشیز طبق کد خدمت."
+        )
+        descriptions.forEach{(name,desc)->actionRow(name,desc){facility=facilityNames.indexOf(name);calculator()}}
+        content.addView(text("مبلغ هر خدمت با توجه به کد، ارزش نسبی، جزء حرفه‌ای، جزء فنی و نوع مرکز محاسبه می‌شود. برای مشاهده مبلغ دقیق، خدمت را در بخش محاسبه انتخاب کنید.",12f,muted).apply{setPadding(0,dp(8),0,dp(14))})
+        content.addView(button("ورود به محاسبه تعرفه",true){calculator()})
+        content.addView(button("بازگشت به داشبورد",false){home()}.apply{layoutParams=lp(-1,-2,0).apply{topMargin=dp(8)}})
     }
     private fun about(){
         current="home";nav();content.removeAllViews()
