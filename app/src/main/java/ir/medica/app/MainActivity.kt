@@ -284,10 +284,20 @@ class MainActivity : Activity() {
     }
     private fun basketWarnings():List<String>{
         val warnings=mutableListOf<String>()
-        if(basket.containsKey("978005") && !basket.containsKey("970000"))
+        val gpAddon=basket["978005"]
+        val gpVisit=basket["970000"]
+        if(gpAddon!=null && gpVisit==null)
             warnings.add("کد 978005 برای سابقه بالای ۱۵ سال، باید همراه کد ویزیت پزشک عمومی 970000 باشد.")
-        if(basket.containsKey("978000") && !basket.keys.any{it in setOf("970015","970030","970035")})
+        else if(gpAddon!=null && gpVisit!=null && gpAddon.quantity!=gpVisit.quantity)
+            warnings.add("تعداد کد الحاقی 978005 باید با تعداد ویزیت پزشک عمومی 970000 برابر باشد.")
+        val childAddon=basket["978000"]
+        val childVisits=listOf("970015","970030","970035").mapNotNull{basket[it]}
+        if(childAddon!=null && childVisits.isEmpty())
             warnings.add("کد 978000 برای بیمار زیر ۱۲ سال، باید همراه کد ویزیت متخصص 970015، فوق‌تخصص 970030 یا فلوشیپ 970035 کودکان باشد.")
+        else if(childAddon!=null && childVisits.size>1)
+            warnings.add("برای کد 978000 فقط یک کد پایه ویزیت کودکان را انتخاب کنید.")
+        else if(childAddon!=null && childVisits.single().quantity!=childAddon.quantity)
+            warnings.add("تعداد کد الحاقی 978000 باید با تعداد ویزیت پایه کودکان برابر باشد.")
         return warnings
     }
     private fun calculator(){
