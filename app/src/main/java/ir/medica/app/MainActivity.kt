@@ -176,9 +176,9 @@ class MainActivity : Activity() {
             row.addView(text(pair.first,13f,muted),LinearLayout.LayoutParams(0,-2,1f));row.addView(text(fmt(pair.second),14f,navy,true));box.addView(row,lp(b=10))
         }
         content.addView(box,lp(b=12))
-        content.addView(button(if(favorites.contains(t.code))"حذف از علاقه‌مندی‌ها" else "افزودن به علاقه‌مندی‌ها",true){
+        content.addView(button(if(favorites.contains(t.code))"حذف از علاقه‌مندی‌ها" else "افزودن به علاقه‌مندی‌ها",true,lp(b=8)){
             if(!favorites.add(t.code))favorites.remove(t.code);save();detail(t)
-        },lp(b=8))
+        })
         content.addView(button("بازگشت به جستجو",false){search()})
     }
     private fun saved(){
@@ -205,14 +205,14 @@ class MainActivity : Activity() {
         }
         val result=text("پس از ورود اطلاعات، دکمه محاسبه را انتخاب کنید.",12f,muted).apply{setPadding(0,dp(10),0,0)}
         val out=card();out.addView(text("نتیجه محاسبه",14f,navy,true));out.addView(result);content.addView(out,lp(b=12))
-        content.addView(button("محاسبه مبلغ",true){
+        content.addView(button("محاسبه مبلغ",true,lp(b=9)){
             val a=num(pv.text.toString());val b=num(pr.text.toString());val c=num(tv.text.toString());val d=num(tr.text.toString());val n=num(qty.text.toString())?:1.0
             if(a==null||b==null||c==null||d==null||n<=0){result.text="چهار مقدار ارزش نسبی و نرخ را وارد کنید؛ تعداد باید بیشتر از صفر باشد.";result.setTextColor(Color.rgb(190,72,66))}
             else{val p=a*b*n;val t=c*d*n;result.setTextColor(navy);result.text="مبلغ جزء حرفه‌ای: "+fmt(p.toString())+" ریال\nمبلغ جزء فنی: "+fmt(t.toString())+" ریال\nجمع کل: "+fmt((p+t).toString())+" ریال"}
-        },lp(b=9))
+        })
         content.addView(button("پاک کردن اطلاعات",false){listOf(pv,pr,tv,tr,qty).forEach{it.text.clear()};result.text="پس از ورود اطلاعات، دکمه محاسبه را انتخاب کنید.";result.setTextColor(muted)})
     }
-    private fun button(title:String,primary:Boolean,click:()->Unit,params:LinearLayout.LayoutParams=lp()):TextView=TextView(this).apply{
+    private fun button(title:String,primary:Boolean,params:LinearLayout.LayoutParams=lp(),click:()->Unit):TextView=TextView(this).apply{
         text=title;textSize=14f;if(primary){setTextColor(Color.WHITE);typeface=Typeface.DEFAULT_BOLD;background=shape(blue,14)}else{setTextColor(blue);background=shape(Color.rgb(232,243,250),14)}
         gravity=Gravity.CENTER;setPadding(dp(15),dp(14),dp(15),dp(14));setOnClickListener{click()}
         layoutParams=params
