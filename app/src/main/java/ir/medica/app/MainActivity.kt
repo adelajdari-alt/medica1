@@ -13,8 +13,49 @@ import android.widget.*
 import org.json.JSONArray
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.roundToLong
 
-private data class Tariff(val code:String,val feature:String,val title:String,val description:String,val total:String,val professional:String,val technical:String,val anesthesia:String)
+private data class Tariff(
+    val code:String, val feature:String, val title:String, val description:String,
+    val total:Double, val professional:Double, val technical:Double, val anesthesia:String
+) {
+    private fun rounded(v:Double)=v.roundToLong()
+    fun government()=rounded(professional*553500.0+technical*1140000.0)
+    fun baseShare()=rounded(government()*0.70)
+    fun governmentCopay()=government()-baseShare()
+    private fun special():LongArray?=visitRates[code]
+    fun privateRate():Long = special()?.get(0) ?: rounded(professional*(if(code.toIntOrNull()!=null && code.toInt()>=978010) 1040000.0 else 1850000.0)+technical*(if(code.toIntOrNull()!=null && code.toInt()>=978010) 4450000.0 else 5100000.0))
+    fun charityRate():Long = special()?.get(2) ?: rounded(professional*1850000.0+technical*4340000.0)
+    fun publicRate():Long = special()?.get(4) ?: rounded(professional*1850000.0+technical*2060000.0)
+    fun governmentRate():Long = special()?.get(6) ?: government()
+    fun rate(facility:Int):Long=when(facility){0->privateRate();1->charityRate();2->publicRate();else->governmentRate()}
+    fun supplementary(facility:Int):Long=when(facility){0->special()?.get(1) ?: privateRate()-baseShare();1->special()?.get(3) ?: charityRate()-baseShare();2->special()?.get(5) ?: publicRate()-baseShare();else->0L}
+    companion object {
+        // Exact amounts from the workbook's dedicated outpatient-visit table (18 codes).
+        private val visitRates:Map<String,LongArray> = mapOf(
+            "970000" to longArrayOf(3577000,2674315,3242000,2339315,2382000,1479315,1289550),
+            "970005" to longArrayOf(3577000,2674315,3242000,2339315,2382000,1479315,1289550),
+            "970010" to longArrayOf(3577000,2674315,3242000,2339315,2382000,1479315,1289550),
+            "970015" to longArrayOf(4987000,3730990,4518000,3261990,3314000,2057990,1794300),
+            "970020" to longArrayOf(4987000,3730990,4518000,3261990,3314000,2057990,1794300),
+            "970025" to longArrayOf(4987000,3730990,4518000,3261990,3314000,2057990,1794300),
+            "970030" to longArrayOf(5952000,4422465,5416000,3886465,4040000,2510465,2185050),
+            "970035" to longArrayOf(5952000,4422465,5416000,3886465,4040000,2510465,2185050),
+            "970040" to longArrayOf(5952000,4422465,5416000,3886465,4040000,2510465,2185050),
+            "970045" to longArrayOf(6813000,5048685,6210000,4445685,4662000,2897685,2520450),
+            "970050" to longArrayOf(2924000,2178605,2656000,1910605,1968000,1222605,1064850),
+            "970055" to longArrayOf(2493500,1865495,2259000,1630995,1657000,1028995,897150),
+            "970090" to longArrayOf(6813000,5048685,6210000,4445685,4662000,2897685,2520450),
+            "970096" to longArrayOf(7645000,5570725,7042000,4967725,5494000,3419725,2963250),
+            "970097" to longArrayOf(9500000,6992600,8696000,6188600,6632000,4124600,3582000),
+            "970098" to longArrayOf(1306000,991420,1172000,857420,828000,513420,449400),
+            "978000" to longArrayOf(2375000,1748150,2174000,1547150,1658000,1031150,895500),
+            "978005" to longArrayOf(416000,261020,416000,261020,416000,261020,221400)
+        )
+    }
+}
+
+private data class BasketLine(val tariff:Tariff,var quantity:Int)
 
 class MainActivity : Activity() {
     private val navy=Color.rgb(16,42,67)
@@ -25,13 +66,17 @@ class MainActivity : Activity() {
     private val muted=Color.rgb(111,127,144)
     private val data= mutableListOf<Tariff>()
     private val favorites= mutableSetOf<String>()
+    private val basket= linkedMapOf<String,BasketLine>()
     private lateinit var root:LinearLayout
     private lateinit var content:LinearLayout
     private lateinit var bottom:LinearLayout
     private var current="home"
+    private var facility=0
+    private val facilityNames=listOf("خصوصی","خیریه","عمومی غیردولتی","دولتی")
 
     private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
-    private fun fmt(v:String)=try{NumberFormat.getNumberInstance(Locale("en","US")).format(v.toDouble())}catch(_:Exception){v}
+    private fun fmt(v:Long)=NumberFormat.getNumberInstance(Locale.US).format(v)
+    private fun fmt(v:Double)=NumberFormat.getNumberInstance(Locale.US).format(v)
     private fun num(v:String):Double?=v.replace("۰","0").replace("۱","1").replace("۲","2").replace("۳","3").replace("۴","4").replace("۵","5").replace("۶","6").replace("۷","7").replace("۸","8").replace("۹","9").replace(",","").trim().toDoubleOrNull()
     private fun shape(color:Int,r:Int=18)=GradientDrawable().apply{setColor(color);cornerRadius=dp(r).toFloat()}
     private fun blend(a:Int,b:Int)=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(a,b)).apply{cornerRadius=dp(22).toFloat()}
@@ -48,30 +93,31 @@ class MainActivity : Activity() {
         window.decorView.layoutDirection=View.LAYOUT_DIRECTION_RTL
         try{
             val a=JSONArray(assets.open("tariffs_1405.json").bufferedReader().use{it.readText()})
-            for(i in 0 until a.length()){val o=a.getJSONObject(i);data.add(Tariff(o.optString("code"),o.optString("feature"),o.optString("title"),o.optString("description"),o.optString("total"),o.optString("professional"),o.optString("technical"),o.optString("anesthesia")))}
-        }catch(_:Exception){}
+            for(i in 0 until a.length()){
+                val o=a.getJSONObject(i)
+                data.add(Tariff(o.optString("code"),o.optString("feature"),o.optString("title"),o.optString("description"),
+                    o.optDouble("total"),o.optDouble("professional"),o.optDouble("technical"),o.optString("anesthesia")))
+            }
+        }catch(e:Exception){Toast.makeText(this,"خطا در بارگذاری بانک تعرفه‌ها",Toast.LENGTH_LONG).show()}
         favorites.addAll(getSharedPreferences("medica",0).getStringSet("favorites",emptySet())?:emptySet())
         shell();home()
     }
-
     private fun shell(){
         root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(page)}
         setContentView(root)
         val head=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setBackgroundColor(navy);setPadding(dp(18),dp(13),dp(18),dp(13))}
         val brand=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        brand.addView(text("MEDICA  •  مدیکا",16f,Color.WHITE,true))
+        brand.addView(text("MEDICA",16f,Color.WHITE,true))
         brand.addView(text("سامانه تخصصی تعرفه و ارزیابی درمان",10.5f,Color.rgb(190,211,228)))
         head.addView(brand,LinearLayout.LayoutParams(0,-2,1f))
-        head.addView(ImageView(this).apply{setImageResource(ir.medica.app.R.drawable.ic_medica_logo);scaleType=ImageView.ScaleType.FIT_CENTER},lp(dp(48),dp(48)))
+        head.addView(ImageView(this).apply{setImageResource(R.drawable.ic_medica_logo);scaleType=ImageView.ScaleType.FIT_CENTER},lp(dp(48),dp(48)))
         root.addView(head)
         val scroll=ScrollView(this).apply{isFillViewport=true;clipToPadding=false}
         content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(17),dp(19),dp(17),dp(22))}
         scroll.addView(content);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         bottom=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER;background=shape(Color.WHITE,0);elevation=dp(10).toFloat();setPadding(dp(5),dp(7),dp(5),dp(7))}
-        root.addView(bottom,lp())
-        nav()
+        root.addView(bottom,lp());nav()
     }
-
     private fun nav(){
         bottom.removeAllViews()
         listOf(Triple("⌂","خانه","home"),Triple("⌕","جستجو","search"),Triple("∑","محاسبه","calc"),Triple("☆","ذخیره‌ها","fav")).forEach{item->
@@ -82,7 +128,6 @@ class MainActivity : Activity() {
             bottom.addView(v,LinearLayout.LayoutParams(0,-2,1f))
         }
     }
-
     private fun section(title:String,sub:String?=null){
         val v=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         v.addView(text(title,19f,navy,true))
@@ -94,29 +139,21 @@ class MainActivity : Activity() {
         val hero=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=blend(navy,blue);setPadding(dp(20),dp(20),dp(20),dp(20))}
         hero.addView(text("نسخه مرجع تعرفه‌های پزشکی",12f,Color.rgb(205,229,244),true))
         hero.addView(text("تعرفه‌های درمان ۱۴۰۵",23f,Color.WHITE,true).apply{setPadding(0,dp(8),0,dp(5))})
-        hero.addView(text("جستجو، بررسی ارزش نسبی و محاسبات تخصصی در یک محیط یکپارچه",12f,Color.WHITE))
-        val go=TextView(this).apply{text="جستجوی تعرفه  〈";textSize=13f;typeface=Typeface.DEFAULT_BOLD;gravity=Gravity.CENTER;setTextColor(navy);background=shape(Color.WHITE,12);setPadding(dp(15),dp(11),dp(15),dp(11));setOnClickListener{search()}}
-        hero.addView(go,lp(-2,-2,0).apply{topMargin=dp(16)})
+        hero.addView(text("جستجو و محاسبه تعرفه چهار گروه مرکز درمانی",12f,Color.WHITE))
+        hero.addView(button("شروع محاسبه تعرفه",true){calculator()}.apply{layoutParams=lp(-1,-2,0).apply{topMargin=dp(16)}})
         content.addView(hero,lp(b=18))
         val stats=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        stats.addView(stat(data.size.toString(),"رکورد تعرفه","▤"),LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(7)})
-        stats.addView(stat(favorites.size.toString(),"مورد ذخیره‌شده","☆"),LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(7)})
+        stats.addView(stat(data.size.toString(),"رکورد تعرفه"),LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(7)})
+        stats.addView(stat(favorites.size.toString(),"مورد ذخیره‌شده"),LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(7)})
         content.addView(stats,lp(b=22))
         section("دسترسی سریع","ابزارهای پرکاربرد ارزیابی")
-        val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        actions.addView(shortcut("⌕","جستجوی بانک","کد، عنوان و شرح خدمت"){search()},LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(7)})
-        actions.addView(shortcut("∑","محاسبه‌گر","جزء فنی و حرفه‌ای"){calculator()},LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(7)})
-        content.addView(actions,lp(b=18))
-        section("شروع سریع")
-        actionRow("جستجوی بانک تعرفه","مشاهده جزئیات و ارزش نسبی خدمات"){search()}
-        actionRow("علاقه‌مندی‌های من","دسترسی به کدهای منتخب شما"){saved()}
-        content.addView(text("MEDICA  |  مرجع تخصصی ارزیابی خدمات درمان",10f,muted).apply{gravity=Gravity.CENTER;setPadding(0,dp(20),0,dp(8))})
+        actionRow("محاسبه چند خدمت","انتخاب نوع مرکز، افزودن خدمات و تعداد"){calculator()}
+        actionRow("جستجوی بانک تعرفه","جستجو بر اساس کد، عنوان و شرح خدمت"){search()}
+        actionRow("علاقه‌مندی‌های من","دسترسی سریع به کدهای منتخب"){saved()}
+        content.addView(text("MEDICA  |  تعرفه‌های درمان ۱۴۰۵",10f,muted).apply{gravity=Gravity.CENTER;setPadding(0,dp(20),0,dp(8))})
     }
-    private fun stat(value:String,caption:String,icon:String)=card().apply{
-        addView(text(icon,17f,cyan,true));addView(text(value,24f,navy,true).apply{setPadding(0,dp(5),0,0)});addView(text(caption,11f,muted))
-    }
-    private fun shortcut(icon:String,title:String,desc:String,click:()->Unit)=card().apply{
-        addView(text(icon,22f,blue,true));addView(text(title,14f,navy,true).apply{setPadding(0,dp(8),0,dp(3))});addView(text(desc,10.5f,muted));setOnClickListener{click()}
+    private fun stat(value:String,caption:String)=card().apply{
+        addView(text(value,24f,navy,true).apply{setPadding(0,dp(4),0,dp(4))});addView(text(caption,11f,muted))
     }
     private fun actionRow(title:String,desc:String,click:()->Unit){
         val row=card().apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
@@ -125,61 +162,66 @@ class MainActivity : Activity() {
         row.addView(labels,LinearLayout.LayoutParams(0,-2,1f));row.addView(text("›",22f,blue,true));row.setOnClickListener{click()}
         content.addView(row,lp(b=9))
     }
-
-    private fun search(){
-        current="search";nav();content.removeAllViews();section("جستجوی تعرفه‌ها","جستجو در بانک اطلاعاتی سال ۱۴۰۵")
-        val bar=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;background=shape(Color.WHITE,15);elevation=dp(2).toFloat();setPadding(dp(13),0,dp(13),0)}
-        bar.addView(text("⌕",24f,blue,true))
-        val input=EditText(this).apply{hint="کد، عنوان یا شرح خدمت...";textSize=14f;setSingleLine(true);background=null;setTextColor(ink);setHintTextColor(muted);textDirection=View.TEXT_DIRECTION_RTL;gravity=Gravity.CENTER_VERTICAL or Gravity.RIGHT}
-        bar.addView(input,LinearLayout.LayoutParams(0,dp(54),1f));content.addView(bar,lp(b=12))
-        val count=text("برای مشاهده نتایج، عبارت موردنظر را وارد کنید.",12f,muted);content.addView(count,lp(b=8))
-        val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};content.addView(results)
-        fun render(q:String){
-            results.removeAllViews()
-            if(q.isBlank()){count.text="جستجو بر اساس کد، عنوان یا شرح خدمت";return}
-            val found=data.filter{it.code.contains(q)||it.title.contains(q,true)||it.description.contains(q,true)||it.feature.contains(q,true)}.take(100)
-            count.text=found.size.toString()+" نتیجه (حداکثر ۱۰۰ مورد)"
-            if(found.isEmpty())results.addView(empty("نتیجه‌ای پیدا نشد","املای عبارت یا کد تعرفه را بررسی کنید."))
-            else found.forEach{tariffCard(results,it)}
-        }
-        input.addTextChangedListener(object:TextWatcher{
-            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
-            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){render(s?.toString()?.trim()?: "")}
-            override fun afterTextChanged(s:Editable?){}
-        })
-    }
-
     private fun empty(title:String,desc:String)=card().apply{
         gravity=Gravity.CENTER;addView(text("⌕",28f,cyan,true).apply{gravity=Gravity.CENTER})
         addView(text(title,15f,navy,true).apply{gravity=Gravity.CENTER;setPadding(0,dp(7),0,dp(4))})
         addView(text(desc,11f,muted).apply{gravity=Gravity.CENTER})
     }
+    private fun save(){getSharedPreferences("medica",0).edit().putStringSet("favorites",HashSet(favorites)).apply()}
+    private fun search(){
+        current="search";nav();content.removeAllViews();section("جستجوی تعرفه‌ها","جستجو در بانک اطلاعاتی سال ۱۴۰۵")
+        val input=searchInput("کد، عنوان یا شرح خدمت...");content.addView(input,lp(b=10))
+        val count=text("برای مشاهده نتایج، عبارت موردنظر را وارد کنید.",12f,muted);content.addView(count,lp(b=8))
+        val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};content.addView(results)
+        input.addTextChangedListener(object:TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,countChanged:Int){
+                val q=s?.toString()?.trim().orEmpty();results.removeAllViews()
+                if(q.isBlank()){count.text="جستجو بر اساس کد، عنوان یا شرح خدمت";return}
+                val found=data.asSequence().filter{it.code.contains(q)||it.title.contains(q,true)||it.description.contains(q,true)||it.feature.contains(q,true)}.take(80).toList()
+                count.text="${found.size} نتیجه"
+                if(found.isEmpty())results.addView(empty("نتیجه‌ای پیدا نشد","عبارت یا کد تعرفه را بررسی کنید."))
+                else found.forEach{tariffCard(results,it)}
+            }
+            override fun afterTextChanged(s:Editable?){}
+        })
+    }
+    private fun searchInput(hintText:String)=EditText(this).apply{
+        hint=hintText;textSize=14f;setSingleLine(true);background=shape(Color.WHITE,14);setTextColor(ink);setHintTextColor(muted)
+        textDirection=View.TEXT_DIRECTION_RTL;gravity=Gravity.CENTER_VERTICAL or Gravity.RIGHT;setPadding(dp(14),dp(13),dp(14),dp(13))
+    }
     private fun tariffCard(parent:LinearLayout,t:Tariff){
         val box=card()
         val top=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-        top.addView(TextView(this).apply{text="کد "+t.code;textSize=13f;setTextColor(blue);typeface=Typeface.DEFAULT_BOLD;background=shape(Color.rgb(235,245,252),9);setPadding(dp(10),dp(6),dp(10),dp(6))},LinearLayout.LayoutParams(0,-2,1f))
-        val star=TextView(this).apply{text=if(favorites.contains(t.code))"★" else "☆";textSize=24f;setTextColor(Color.rgb(222,164,54));setOnClickListener{if(!favorites.add(t.code))favorites.remove(t.code);save();text=if(favorites.contains(t.code))"★" else "☆"}}
-        top.addView(star);box.addView(top)
-        box.addView(text(t.title,14f,navy,true).apply{setPadding(0,dp(10),0,dp(7))})
-        box.addView(text("ارزش کل: "+fmt(t.total)+"  •  حرفه‌ای: "+fmt(t.professional)+"  •  فنی: "+fmt(t.technical),10.5f,muted))
+        top.addView(text("کد ${t.code}",13f,blue,true),LinearLayout.LayoutParams(0,-2,1f))
+        top.addView(TextView(this).apply{text=if(favorites.contains(t.code))"★" else "☆";textSize=23f;setTextColor(Color.rgb(222,164,54));setOnClickListener{if(!favorites.add(t.code))favorites.remove(t.code);save();text=if(favorites.contains(t.code))"★" else "☆"}})
+        box.addView(top);box.addView(text(t.title,14f,navy,true).apply{setPadding(0,dp(9),0,dp(6))})
+        box.addView(text("ارزش نسبی: ${fmt(t.total)}  •  حرفه‌ای: ${fmt(t.professional)}  •  فنی: ${fmt(t.technical)}",10.5f,muted))
         box.setOnClickListener{detail(t)};parent.addView(box,lp(b=9))
     }
-    private fun save(){getSharedPreferences("medica",0).edit().putStringSet("favorites",HashSet(favorites)).apply()}
     private fun detail(t:Tariff){
-        content.removeAllViews();section("جزئیات تعرفه","اطلاعات ثبت‌شده در بانک مرجع")
-        val box=card();box.addView(text("کد تعرفه  "+t.code,14f,blue,true))
-        box.addView(text(t.title,18f,navy,true).apply{setPadding(0,dp(12),0,dp(9))})
-        if(t.description.isNotBlank())box.addView(text(t.description,12f,muted).apply{setPadding(0,0,0,dp(12))})
-        box.addView(View(this).apply{setBackgroundColor(Color.rgb(229,235,242))},lp(h=dp(1),b=9))
-        listOf("ارزش نسبی کل" to t.total,"جزء حرفه‌ای" to t.professional,"جزء فنی" to t.technical,"ارزش بیهوشی" to t.anesthesia).forEach{pair->
-            val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-            row.addView(text(pair.first,13f,muted),LinearLayout.LayoutParams(0,-2,1f));row.addView(text(fmt(pair.second),14f,navy,true));box.addView(row,lp(b=10))
-        }
+        content.removeAllViews();section("جزئیات تعرفه","مبنای محاسبه: تعرفه‌های مرجع سال ۱۴۰۵")
+        val box=card()
+        box.addView(text("کد تعرفه  ${t.code}",14f,blue,true))
+        box.addView(text(t.title,17f,navy,true).apply{setPadding(0,dp(10),0,dp(8))})
+        if(t.description.isNotBlank())box.addView(text(t.description,12f,muted).apply{setPadding(0,0,0,dp(10))})
+        listOf("ارزش نسبی کل" to fmt(t.total),"جزء حرفه‌ای" to fmt(t.professional),"جزء فنی" to fmt(t.technical),"ارزش بیهوشی" to t.anesthesia).forEach{pair->valueRow(box,pair.first,pair.second)}
         content.addView(box,lp(b=12))
-        content.addView(button(if(favorites.contains(t.code))"حذف از علاقه‌مندی‌ها" else "افزودن به علاقه‌مندی‌ها",true,lp(b=8)){
-            if(!favorites.add(t.code))favorites.remove(t.code);save();detail(t)
-        })
-        content.addView(button("بازگشت به جستجو",false){search()})
+        val rates=card();rates.addView(text("مبالغ به تفکیک نوع مرکز (ریال)",14f,navy,true))
+        facilityNames.forEachIndexed{idx,name->
+            rates.addView(text(name,12f,blue,true).apply{setPadding(0,dp(10),0,dp(3))})
+            valueRow(rates,"تعرفه",fmt(t.rate(idx)))
+            valueRow(rates,if(idx==3)"سهم پایه (۷۰٪)" else "مبلغ تکمیلی",fmt(if(idx==3)t.baseShare() else t.supplementary(idx)))
+        }
+        valueRow(rates,"فرانشیز دولتی (۳۰٪)",fmt(t.governmentCopay()))
+        content.addView(rates,lp(b=12))
+        content.addView(button("افزودن به محاسبه",true){addToBasket(t);calculator()})
+        content.addView(button("بازگشت به جستجو",false){search()}.apply{layoutParams=lp(b=8)})
+    }
+    private fun valueRow(parent:LinearLayout,label:String,value:String){
+        val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+        row.addView(text(label,12f,muted),LinearLayout.LayoutParams(0,-2,1f))
+        row.addView(text(value,13f,navy,true));parent.addView(row,lp(b=6))
     }
     private fun saved(){
         current="fav";nav();content.removeAllViews();section("علاقه‌مندی‌های من","کدهای ذخیره‌شده برای دسترسی سریع")
@@ -187,34 +229,85 @@ class MainActivity : Activity() {
         if(list.isEmpty())content.addView(empty("هنوز تعرفه‌ای ذخیره نشده","در صفحه جستجو، ستاره کنار هر تعرفه را انتخاب کنید."))
         else list.forEach{tariffCard(content,it)}
     }
-
-    private fun input(hintText:String)=EditText(this).apply{
-        hint=hintText;textSize=13f;setTextColor(ink);setHintTextColor(muted)
-        inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
-        setSingleLine(true);background=shape(Color.WHITE,12);setPadding(dp(13),dp(12),dp(13),dp(12));textDirection=View.TEXT_DIRECTION_LTR
+    private fun addToBasket(t:Tariff){
+        val old=basket[t.code]
+        if(old==null)basket[t.code]=BasketLine(t,1) else old.quantity++
     }
     private fun calculator(){
-        current="calc";nav();content.removeAllViews();section("محاسبه‌گر ارزش خدمات","محاسبه مبلغ بر اساس ارزش نسبی و نرخ هر واحد")
-        val note=card();note.addView(text("روش محاسبه",14f,navy,true))
-        note.addView(text("مبلغ هر جزء = ارزش نسبی × نرخ ریالی هر واحد × تعداد خدمت. مقادیر ارزش نسبی را از تعرفه انتخاب کنید.",11.5f,muted).apply{setPadding(0,dp(7),0,0)})
-        content.addView(note,lp(b=14))
-        val pv=input("ارزش نسبی جزء حرفه‌ای");val pr=input("نرخ ریالی هر واحد حرفه‌ای")
-        val tv=input("ارزش نسبی جزء فنی");val tr=input("نرخ ریالی هر واحد فنی");val qty=input("تعداد خدمت (پیش‌فرض ۱)")
-        listOf("ارزش نسبی حرفه‌ای" to pv,"نرخ حرفه‌ای" to pr,"ارزش نسبی فنی" to tv,"نرخ فنی" to tr,"تعداد" to qty).forEach{
-            content.addView(text(it.first,11f,muted,true).apply{setPadding(0,dp(5),0,dp(4))});content.addView(it.second,lp(b=5))
+        current="calc";nav();content.removeAllViews();section("محاسبه تعرفه خدمات","انتخاب نوع مرکز و افزودن یک یا چند خدمت")
+        content.addView(text("نوع مرکز درمانی",12f,muted,true).apply{setPadding(0,0,0,dp(5))})
+        val spinner=Spinner(this).apply{
+            adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,facilityNames)
+            setSelection(facility)
+            onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
+                override fun onNothingSelected(parent:AdapterView<*>?){}
+                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){facility=position;renderBasket()}
+            }
         }
-        val result=text("پس از ورود اطلاعات، دکمه محاسبه را انتخاب کنید.",12f,muted).apply{setPadding(0,dp(10),0,0)}
-        val out=card();out.addView(text("نتیجه محاسبه",14f,navy,true));out.addView(result);content.addView(out,lp(b=12))
-        content.addView(button("محاسبه مبلغ",true,lp(b=9)){
-            val a=num(pv.text.toString());val b=num(pr.text.toString());val c=num(tv.text.toString());val d=num(tr.text.toString());val n=num(qty.text.toString())?:1.0
-            if(a==null||b==null||c==null||d==null||n<=0){result.text="چهار مقدار ارزش نسبی و نرخ را وارد کنید؛ تعداد باید بیشتر از صفر باشد.";result.setTextColor(Color.rgb(190,72,66))}
-            else{val p=a*b*n;val t=c*d*n;result.setTextColor(navy);result.text="مبلغ جزء حرفه‌ای: "+fmt(p.toString())+" ریال\nمبلغ جزء فنی: "+fmt(t.toString())+" ریال\nجمع کل: "+fmt((p+t).toString())+" ریال"}
+        content.addView(spinner,lp(b=14))
+        content.addView(text("افزودن خدمت",14f,navy,true).apply{setPadding(0,0,0,dp(6))})
+        val input=searchInput("کد یا نام خدمت را جستجو کنید");content.addView(input,lp(b=8))
+        val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};content.addView(results,lp(b=14))
+        input.addTextChangedListener(object:TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,countChanged:Int){
+                val q=s?.toString()?.trim().orEmpty();results.removeAllViews()
+                if(q.isBlank())return
+                val found=data.asSequence().filter{it.code.contains(q)||it.title.contains(q,true)||it.description.contains(q,true)}.take(30).toList()
+                if(found.isEmpty())results.addView(empty("خدمتی پیدا نشد","کد یا عبارت دیگری را امتحان کنید."))
+                else found.forEach{t->
+                    val row=card()
+                    row.addView(text("کد ${t.code}",11f,blue,true))
+                    row.addView(text(t.title,12.5f,navy,true).apply{setPadding(0,dp(5),0,dp(7))})
+                    row.addView(text("تعرفه ${facilityNames[facility]}: ${fmt(t.rate(facility))} ریال",11f,muted))
+                    row.addView(button("افزودن به فهرست",true){addToBasket(t);renderBasket();input.text.clear()})
+                    results.addView(row,lp(b=8))
+                }
+            }
+            override fun afterTextChanged(s:Editable?){}
         })
-        content.addView(button("پاک کردن اطلاعات",false){listOf(pv,pr,tv,tr,qty).forEach{it.text.clear()};result.text="پس از ورود اطلاعات، دکمه محاسبه را انتخاب کنید.";result.setTextColor(muted)})
+        section("فهرست خدمات انتخاب‌شده")
+        val basketView=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};content.addView(basketView)
+        basketContainer=basketView
+        renderBasket()
     }
-    private fun button(title:String,primary:Boolean,params:LinearLayout.LayoutParams=lp(),click:()->Unit):TextView=TextView(this).apply{
-        text=title;textSize=14f;if(primary){setTextColor(Color.WHITE);typeface=Typeface.DEFAULT_BOLD;background=shape(blue,14)}else{setTextColor(blue);background=shape(Color.rgb(232,243,250),14)}
-        gravity=Gravity.CENTER;setPadding(dp(15),dp(14),dp(15),dp(14));setOnClickListener{click()}
-        layoutParams=params
+    private var basketContainer:LinearLayout?=null
+    private fun renderBasket(){
+        val parent=basketContainer?:return
+        parent.removeAllViews()
+        if(basket.isEmpty()){parent.addView(empty("هنوز خدمتی انتخاب نشده","از بخش جستجو، خدمات موردنظر را اضافه کنید."));return}
+        var total=0L;var base=0L;var supplement=0L
+        basket.values.forEach{line->
+            val t=line.tariff;val q=line.quantity
+            val tariff=t.rate(facility)*q;val baseLine=t.baseShare()*q
+            val sup=if(facility==3)0L else t.supplementary(facility)*q
+            total+=tariff;base+=baseLine;supplement+=sup
+            val box=card()
+            box.addView(text("کد ${t.code}",11f,blue,true))
+            box.addView(text(t.title,13f,navy,true).apply{setPadding(0,dp(5),0,dp(5))})
+            box.addView(text("تعرفه واحد: ${fmt(t.rate(facility))} ریال",11f,muted))
+            val controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+            controls.addView(button("−",false){if(line.quantity>1)line.quantity-- else basket.remove(t.code);renderBasket()},lp(dp(48),dp(42)))
+            controls.addView(text("تعداد: ${q}",13f,navy,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(0,dp(42),1f))
+            controls.addView(button("+",false){line.quantity++;renderBasket()},lp(dp(48),dp(42)))
+            box.addView(controls,lp(b=6))
+            box.addView(text("جمع این ردیف: ${fmt(tariff)} ریال",12f,blue,true))
+            parent.addView(box,lp(b=8))
+        }
+        val summary=card()
+        summary.addView(text("خلاصه محاسبه",15f,navy,true))
+        valueRow(summary,"نوع مرکز",facilityNames[facility])
+        valueRow(summary,"جمع تعرفه خدمات",fmt(total)+" ریال")
+        valueRow(summary,"سهم پایه (۷۰٪ تعرفه دولتی)",fmt(base)+" ریال")
+        if(facility==3)valueRow(summary,"فرانشیز بیمار (۳۰٪)",fmt(basket.values.sumOf{it.tariff.governmentCopay()*it.quantity})+" ریال")
+        else valueRow(summary,"جمع مبلغ تکمیلی",fmt(supplement)+" ریال")
+        parent.addView(summary,lp(b=10))
+        parent.addView(button("پاک کردن فهرست",false){basket.clear();renderBasket()})
+    }
+    private fun button(title:String,primary:Boolean,click:()->Unit):TextView=TextView(this).apply{
+        text=title;textSize=13.5f
+        if(primary){setTextColor(Color.WHITE);typeface=Typeface.DEFAULT_BOLD;background=shape(blue,12)}
+        else{setTextColor(blue);background=shape(Color.rgb(232,243,250),12)}
+        gravity=Gravity.CENTER;setPadding(dp(12),dp(11),dp(12),dp(11));setOnClickListener{click()}
     }
 }
