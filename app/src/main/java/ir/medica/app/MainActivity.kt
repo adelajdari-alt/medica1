@@ -216,18 +216,18 @@ class MainActivity : Activity() {
     private data class HomeCategory(val title:String,val subtitle:String,val icon:String,val keywords:List<String>,val mode:String,val tint:Int)
     // Clinical grouping is based on service text, not the first digit of a tariff code.
     private val homeCategories by lazy { listOf(
-        HomeCategory("قلب و عروق","قلب، عروق و گردش خون","♥",listOf("قلب","عروق","کرونر","اکو","نوار قلب","آنژیو"),"clinical",Color.rgb(190,75,91)),
-        HomeCategory("تنفسی","ریه و راه‌های هوایی","◉",listOf("ریه","تنفس","برونش","ریوی","اسپیرومتری","پلور"),"clinical",Color.rgb(55,145,166)),
-        HomeCategory("گوارش","مری، معده، روده و کبد","胃",listOf("گوارش","مری","معده","روده","کولون","کبد","صفرا","آندوسکوپی","کولونوسکوپی"),"clinical",Color.rgb(190,132,65)),
-        HomeCategory("کلیه و ادراری","کلیه، مثانه و مجاری ادرار","♧",listOf("کلیه","ادرار","مثانه","پروستات","حالب","سنگ کلیه","دیالیز"),"clinical",Color.rgb(70,143,112)),
-        HomeCategory("مغز و اعصاب","مغز، اعصاب و ستون فقرات","✥",listOf("مغز","اعصاب","نورولوژی","نوار عصب","نوار مغز","نخاع","سیاتیک"),"clinical",Color.rgb(124,105,181)),
-        HomeCategory("غدد و متابولیسم","تیروئید، دیابت و هورمون‌ها","⬡",listOf("غدد","تیروئید","دیابت","هورمون","متابولیسم","پاراتیروئید"),"clinical",Color.rgb(150,115,72)),
-        HomeCategory("استخوان و عضلات","ارتوپدی، مفاصل و تاندون","🦴",listOf("استخوان","ارتوپدی","مفصل","عضله","تاندون","رباط","شکستگی","دیسک","زانو","شانه"),"clinical",Color.rgb(124,105,181)),
-        HomeCategory("پوست و بافت نرم","پوست، مو و ضایعات سطحی","✚",listOf("پوست","مو","ناخن","ضایعه پوستی","بافت نرم","زخم","سوختگی"),"clinical",Color.rgb(179,91,117)),
-        HomeCategory("گوش، حلق و بینی","شنوایی، سینوس و راه هوایی فوقانی","耳",listOf("گوش","حلق","بینی","سینوس","شنوایی","لوزه","حنجره","ادیومتری"),"clinical",Color.rgb(52,142,151)),
-        HomeCategory("چشم","بینایی، شبکیه و قرنیه","◉",listOf("چشم","شبکیه","قرنیه","عدسی","گلوکوم","بینایی","OCT","فوندوس"),"clinical",Color.rgb(65,130,180)),
-        HomeCategory("دهان و فک","دندان، دهان و فک و صورت","◉",listOf("دهان","دندان","فک","لثه","ارتودنسی","ایمپلنت"),"clinical",Color.rgb(198,133,61)),
-        HomeCategory("زنان و زایمان","بارداری، رحم و تخمدان","♀",listOf("زنان","رحم","تخمدان","بارداری","زایمان","مامایی","پستان"),"clinical",Color.rgb(177,95,137)),
+        HomeCategory("قلب و عروق","قلب، عروق و گردش خون","♥",listOf("قلب","عروق","کرونر","اکو","نوار قلب","آنژیو"),"chapter3",Color.rgb(190,75,91)),
+        HomeCategory("تنفسی","ریه و راه‌های هوایی","◉",listOf("ریه","تنفس","برونش","ریوی","اسپیرومتری","پلور"),"chapter3",Color.rgb(55,145,166)),
+        HomeCategory("گوارش","مری، معده، روده و کبد","胃",listOf("گوارش","مری","معده","روده","کولون","کبد","صفرا","آندوسکوپی","کولونوسکوپی"),"chapter4",Color.rgb(190,132,65)),
+        HomeCategory("کلیه و ادراری","کلیه، مثانه و مجاری ادرار","♧",listOf("کلیه","ادرار","مثانه","پروستات","حالب","سنگ کلیه","دیالیز"),"chapter5",Color.rgb(70,143,112)),
+        HomeCategory("مغز و اعصاب","مغز، اعصاب و ستون فقرات","✥",listOf("مغز","اعصاب","نورولوژی","نوار عصب","نوار مغز","نخاع","سیاتیک"),"chapter6",Color.rgb(124,105,181)),
+        HomeCategory("غدد و متابولیسم","تیروئید، دیابت و هورمون‌ها","⬡",listOf("غدد","تیروئید","دیابت","هورمون","متابولیسم","پاراتیروئید"),"chapter6",Color.rgb(150,115,72)),
+        HomeCategory("استخوان و عضلات","ارتوپدی، مفاصل و تاندون","🦴",listOf("استخوان","ارتوپدی","مفصل","عضله","تاندون","رباط","شکستگی","دیسک","زانو","شانه"),"chapter2",Color.rgb(124,105,181)),
+        HomeCategory("پوست و بافت نرم","پوست، مو و ضایعات سطحی","✚",listOf("پوست","مو","ناخن","ضایعه پوستی","بافت نرم","زخم","سوختگی"),"chapter1",Color.rgb(179,91,117)),
+        HomeCategory("گوش، حلق و بینی","شنوایی، سینوس و راه هوایی فوقانی","耳",listOf("گوش","حلق","بینی","سینوس","شنوایی","لوزه","حنجره","ادیومتری"),"chapter3",Color.rgb(52,142,151)),
+        HomeCategory("چشم","بینایی، شبکیه و قرنیه","◉",listOf("چشم","شبکیه","قرنیه","عدسی","گلوکوم","بینایی","OCT","فوندوس"),"chapter6",Color.rgb(65,130,180)),
+        HomeCategory("دهان و فک","دندان، دهان و فک و صورت","◉",listOf("دهان","دندان","فک","لثه","ارتودنسی","ایمپلنت"),"chapter4",Color.rgb(198,133,61)),
+        HomeCategory("زنان و زایمان","بارداری، رحم و تخمدان","♀",listOf("زنان","رحم","تخمدان","بارداری","زایمان","مامایی","پستان"),"chapter5",Color.rgb(177,95,137)),
         HomeCategory("تصویربرداری","رادیولوژی، سونوگرافی، CT و MRI","▧",listOf("رادیوگرافی","سونوگرافی","سی تی","ct","mri","تصویربرداری","ماموگرافی","داپلر"),"prefix7",Color.rgb(39,132,190)),
         HomeCategory("آزمایشگاه","آزمایش‌ها و خدمات تشخیصی","⚗",listOf("آزمایش","کشت","سرولوژی","هماتولوژی","بیوشیمی","pcr","cbc"),"prefix8",Color.rgb(45,151,128)),
         HomeCategory("ویزیت","پزشک عمومی، متخصص و فوق‌تخصص","🩺",emptyList(),"visit",Color.rgb(25,117,184)),
@@ -239,7 +239,15 @@ class MainActivity : Activity() {
         hero.addView(text("به Medica خوش آمدید",12f,Color.rgb(205,229,244),true))
         hero.addView(text("تعرفه‌های درمان ۱۴۰۵",22f,Color.WHITE,true).apply{setPadding(0,dp(5),0,dp(5))})
         hero.addView(text("برای پیدا کردن خدمت، از دسته‌بندی‌های زیر شروع کنید.",12f,Color.WHITE))
-        content.addView(hero,lp(b=16))
+        content.addView(hero,lp(b=10))
+        val smartSearch=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;background=shape(Color.WHITE,15);setPadding(dp(14),dp(13),dp(14),dp(13));elevation=dp(2).toFloat();setOnClickListener{search()}}
+        smartSearch.addView(text("⌕",25f,blue,true),lp(dp(38),dp(42)))
+        val searchLabels=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        searchLabels.addView(text("جستجوی هوشمند تعرفه‌ها",14f,navy,true))
+        searchLabels.addView(text("نام خدمت، کد یا عبارت طبیعی؛ مثل ویزیت عمومی بالای ۱۵ سال",10.5f,muted).apply{setPadding(0,dp(3),0,0)})
+        smartSearch.addView(searchLabels,LinearLayout.LayoutParams(0,-2,1f))
+        smartSearch.addView(text("‹",24f,blue,true))
+        content.addView(smartSearch,lp(b=17))
         section("دسته‌بندی خدمات پزشکی","جستجو بر اساس گروه خدمت؛ حتی بدون دانستن کد")
         val grid=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         homeCategories.chunked(2).forEach { pair ->
@@ -291,6 +299,7 @@ class MainActivity : Activity() {
         val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};content.addView(results)
         fun inCategory(t:Tariff):Boolean = when(cat.mode){
             "visit" -> t.code.startsWith("970") || t.code.startsWith("978")
+            in listOf("chapter1","chapter2","chapter3","chapter4","chapter5","chapter6") -> t.code.startsWith(cat.mode.removePrefix("chapter"))
             "prefix7" -> t.code.startsWith("7")
             "prefix8" -> t.code.startsWith("8")
             "prefix9" -> t.code.startsWith("9") && !t.code.startsWith("970") && !t.code.startsWith("978")
