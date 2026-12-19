@@ -1,15 +1,27 @@
-# MEDICA Android application
+# Medica
 
-Offline Persian Android app for searching the 1405 medical tariff reference.
+برنامه آفلاین جستجو و محاسبه تعرفه خدمات درمانی سال ۱۴۰۵.
 
-## Data source
-`app/src/main/assets/tariffs_1405.json` was generated from the user's `1405.xlsx` workbook. It contains numeric-code rows and preserves the source relative-value fields. The source workbook does not supply the monetary unit rates for professional/technical components; the calculator therefore asks the operator to enter those rates rather than inventing them.
+## امکانات
+- جستجو در بانک ۶۰۵۰ رکورد تعرفه بر اساس کد، عنوان، شرح و ویژگی کد
+- پشتیبانی از ارقام فارسی و عربی در جستجو
+- نمایش علامت‌های کدهای الحاقی (+) و کدهای دارای ویژگی (#)
+- نمایش مبالغ چهار گروه مرکز: خصوصی، خیریه، عمومی غیردولتی و دولتی
+- محاسبه چند خدمت در یک فهرست، با امکان تغییر تعداد هر خدمت
+- ذخیره تعرفه‌های منتخب
+- محاسبه آفلاین با داده‌های داخلی برنامه
 
-## Build
-Requires JDK 17, Android SDK platform 35/build-tools 35.0.0, and Gradle 8.9.
+## قواعد مهم ویزیت
+- کد 978005 کد الحاقی ویزیت پزشک عمومی با سابقه بیش از ۱۵ سال است و باید همراه کد اصلی 970000 ثبت شود.
+- کد 978000 کد الحاقی ویزیت کودکان زیر ۱۲ سال است و باید همراه کد ویزیت متخصص کودکان (970015)، فوق‌تخصص (970030) یا فلوشیپ (970035) ثبت شود.
+- نرخ‌های اختصاصی ویزیت از جدول «ویزیت سرپایی» اعمال می‌شوند و با ضرایب عمومی خدمات جایگزین نمی‌شوند.
 
-```bash
-gradle assembleDebug
-```
+## مبانی محاسبه
+- تعرفه خصوصی: جزء حرفه‌ای × ۱٬۸۵۰٬۰۰۰ + جزء فنی × ۵٬۱۰۰٬۰۰۰
+- تعرفه خیریه: جزء حرفه‌ای × ۱٬۸۵۰٬۰۰۰ + جزء فنی × ۴٬۳۴۰٬۰۰۰
+- تعرفه عمومی غیردولتی: جزء حرفه‌ای × ۱٬۸۵۰٬۰۰۰ + جزء فنی × ۲٬۰۶۰٬۰۰۰
+- تعرفه دولتی بر اساس گروه ضرایب حرفه‌ای و فنی جدول دولتی محاسبه می‌شود.
+- سهم پایه و فرانشیز دولتی جداگانه محاسبه می‌شوند: ۷۰٪ و ۳۰٪ تعرفه دولتی.
 
-GitHub Actions workflow: `.github/workflows/build-apk.yml` (manual run or push).
+## ساخت
+پروژه با JDK 17، Android SDK 35 و Gradle 8.9 ساخته می‌شود. فایل APK آزمایشی از GitHub Actions تولید می‌شود.
