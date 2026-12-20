@@ -39,7 +39,7 @@ private data class Tariff(
     fun government()=rounded(governmentRaw())
     // Supplementary-insurance calculations use 70% of the government tariff
     // as the basic-insurance share (per the workbook's calculation sheet).
-    fun baseShare()=rounded((special()?.get(6)?.toDouble() ?: governmentRaw())*0.70)
+    fun baseShare()=if(special()!=null) governmentBaseShare() else rounded(governmentRaw()*0.70)
     // The government worksheet lists code-specific patient franchise rates.
     private fun governmentCopayRatio():Double {
         val n=code.toIntOrNull()?:return 0.30
@@ -49,7 +49,7 @@ private data class Tariff(
             979020,979025,979030,979060,979070,979080
         )) 0.70 else 0.30
     }
-    fun governmentCopay()=rounded(governmentRaw()*governmentCopayRatio())
+    fun governmentCopay()=special()?.get(6)?.let{rounded(it.toDouble()*governmentCopayRatio())} ?: rounded(governmentRaw()*governmentCopayRatio())
     fun governmentBaseShare()=government()-governmentCopay()
     private fun special():LongArray?=visitRates[code]
     fun privateRate():Long = special()?.get(0) ?: rounded(professional*(if(code.toIntOrNull()!=null && code.toInt()>=978010) 1040000.0 else 1850000.0)+technical*(if(code.toIntOrNull()!=null && code.toInt()>=978010) 4450000.0 else 5100000.0))
