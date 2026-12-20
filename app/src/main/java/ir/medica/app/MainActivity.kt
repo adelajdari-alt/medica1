@@ -99,6 +99,8 @@ class MainActivity : Activity() {
     private var dataReady=false
     private val favorites= mutableSetOf<String>()
     private val basket= linkedMapOf<String,BasketLine>()
+    private val physioBasket= linkedMapOf<String,BasketLine>()
+    private val labBasket= linkedMapOf<String,BasketLine>()
     private lateinit var root:LinearLayout
     private lateinit var content:LinearLayout
     private lateinit var bottom:LinearLayout
@@ -266,6 +268,10 @@ class MainActivity : Activity() {
         tools.addView(toolTile("∑","محاسبه تعرفه","چند خدمت و نوع مرکز"){calculator()},LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(5)})
         tools.addView(toolTile("◈","ضرایب و تعرفه‌ها","راهنمای انواع مراکز"){tariffGuide()},LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(5)})
         content.addView(tools,lp(b=10))
+        val focusedTools=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
+        focusedTools.addView(toolTile("✚","محاسبه‌گر فیزیوتراپی","جلسات، نواحی و خدمات توانبخشی"){physioCalculator()},LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(5)})
+        focusedTools.addView(toolTile("⚗","محاسبه‌گر آزمایشگاه","ورود گروهی کد و اختصار آزمایش"){labCalculator()},LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(5)})
+        content.addView(focusedTools,lp(b=10))
         val shortcuts=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
         shortcuts.addView(button("⌕  جستجوی همه خدمات",false){search()},LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(5)})
         shortcuts.addView(button("درباره Medica",false){about()},LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(5)})
@@ -632,6 +638,176 @@ class MainActivity : Activity() {
         }
         parent.addView(button("پاک کردن فهرست",false){basket.clear();renderBasket()})
     }
+
+    private fun physioCalculator(){
+        current="calc";nav();content.removeAllViews()
+        section("محاسبه‌گر فیزیوتراپی","محاسبه چند خدمت در یک دوره درمان")
+        val note=card()
+        note.addView(text("مبنای محاسبه: خدمات سرپایی",12f,blue,true))
+        note.addView(text("این ابزار برای خدمات سرپایی و پاراکلینیکی طراحی شده است و خدمات فیزیوتراپی بستری را محاسبه نمی‌کند.",11f,muted).apply{setPadding(0,dp(5),0,0)})
+        content.addView(note,lp(b=12))
+        content.addView(text("نوع مرکز درمانی",12f,muted,true).apply{setPadding(0,0,0,dp(5))})
+        val spinner=Spinner(this).apply{
+            adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,facilityNames)
+            setSelection(facility)
+            onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
+                override fun onNothingSelected(parent:AdapterView<*>?){}
+                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){facility=position;renderServiceBasket(physioBasket,physioContainer,"فیزیوتراپی")}
+            }
+        }
+        content.addView(spinner,lp(b=12))
+        section("افزودن خدمت","تعداد واحد را بر اساس تعداد جلسه و ناحیه/اندام وارد کنید.")
+        val input=searchInput("کد یا نام خدمت فیزیوتراپی...")
+        content.addView(input,lp(b=8))
+        val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        content.addView(results,lp(b=12))
+        val allowed=setOf("901620","901625","901645","901646","901660","901662","901665","901680","901685")
+        fun render(q:String){
+            results.removeAllViews()
+            val found=data.filter{it.code in allowed && (q.isBlank() || matches(it,q))}.take(20)
+            if(found.isEmpty())results.addView(empty("خدمتی پیدا نشد","کد یا عبارت دیگری را جستجو کنید."))
+            else found.forEach{t->
+                val box=card()
+                box.addView(text("کد ${t.code}",11f,blue,true))
+                box.addView(text(t.title,12.5f,navy,true).apply{setPadding(0,dp(5),0,dp(7))})
+                box.addView(text("تعرفه واحد: ${fmt(t.rate(facility))} ریال",11f,muted))
+                box.addView(button("افزودن به محاسبه",true){addServiceLine(physioBasket,t);renderServiceBasket(physioBasket,physioContainer,"فیزیوتراپی")})
+                results.addView(box,lp(b=8))
+            }
+        }
+        render("")
+        var pending:Runnable?=null
+        input.addTextChangedListener(object:TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){
+                pending?.let{mainHandler.removeCallbacks(it)}
+                val q=s?.toString()?.trim().orEmpty()
+                val task=Runnable{render(q)}
+                pending=task;mainHandler.postDelayed(task,160)
+            }
+            override fun afterTextChanged(s:Editable?){}
+        })
+        section("خدمات انتخاب‌شده")
+        val basketView=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        content.addView(basketView);physioContainer=basketView
+        renderServiceBasket(physioBasket,physioContainer,"فیزیوتراپی")
+    }
+    private var physioContainer:LinearLayout?=null
+    private var labContainer:LinearLayout?=null
+
+    private fun labCalculator(){
+        current="calc";nav();content.removeAllViews()
+        section("محاسبه‌گر آزمایشگاه","ورود چند کد یا اختصار و محاسبه یکجای تعرفه‌ها")
+        val note=card()
+        note.addView(text("جستجوی کد و اختصار",12f,blue,true))
+        note.addView(text("CBC، AMH و نام یا کد سایر آزمایش‌ها را وارد کنید. در موارد چندکدی، گزینه‌ها جداگانه نمایش داده می‌شوند تا خودتان انتخاب کنید.",11f,muted).apply{setPadding(0,dp(5),0,0)})
+        content.addView(note,lp(b=12))
+        content.addView(text("نوع مرکز درمانی",12f,muted,true).apply{setPadding(0,0,0,dp(5))})
+        val spinner=Spinner(this).apply{
+            adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,facilityNames)
+            setSelection(facility)
+            onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
+                override fun onNothingSelected(parent:AdapterView<*>?){}
+                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){facility=position;renderServiceBasket(labBasket,labContainer,"آزمایشگاه")}
+            }
+        }
+        content.addView(spinner,lp(b=12))
+        section("ورود کد یا اختصار آزمایش")
+        val input=searchInput("مثلاً CBC، AMH، Na یا Anti-dsDNA")
+        content.addView(input,lp(b=8))
+        val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        content.addView(results,lp(b=12))
+        fun labCandidates(raw:String):List<Tariff>{
+            val q=normalizeSearch(raw).replace(" ","")
+            val aliases=when(q){
+                "cbc" -> listOf("802000")
+                "amh" -> listOf("803510")
+                "na","sodium" -> listOf("801082")
+                "ana" -> listOf("802880","802881")
+                "antidsdna","dsdna","anti-dsdna" -> listOf("802955","803505")
+                else -> emptyList()
+            }
+            if(aliases.isNotEmpty())return aliases.mapNotNull{c->data.firstOrNull{it.code==c}}
+            return data.asSequence().filter{it.code.startsWith("8") && matches(it,raw)}.take(30).toList()
+        }
+        fun render(q:String){
+            results.removeAllViews()
+            if(q.isBlank())return
+            val found=labCandidates(q)
+            if(found.isEmpty()){
+                results.addView(empty("موردی پیدا نشد","اختصار یا کد را بررسی کنید؛ می‌توانید نام کامل آزمایش را هم وارد کنید."))
+                return
+            }
+            found.forEach{t->
+                val box=card()
+                box.addView(text("کد ${t.code}",11f,blue,true))
+                box.addView(text(t.title,12.5f,navy,true).apply{setPadding(0,dp(5),0,dp(7))})
+                when(t.code){
+                    "801082" -> box.addView(text("توجه: این کد مربوط به پنل گازهای خون همراه با سدیم است؛ کد مستقل سدیم نیست. پیش از افزودن، شرح قبض را کنترل کنید.",10.5f,Color.rgb(145,91,12)).apply{setPadding(0,0,0,dp(7))})
+                    "802955","803505" -> box.addView(text(if(t.code=="802955")"گزینه کیفی/نیمه‌کمی" else "گزینه کمی",10.5f,muted).apply{setPadding(0,0,0,dp(7))})
+                    "802880","802881" -> box.addView(text(if(t.code=="802880")"روش ایمونوفلورسانس" else "روش الایزا",10.5f,muted).apply{setPadding(0,0,0,dp(7))})
+                }
+                box.addView(text("تعرفه واحد: ${fmt(t.rate(facility))} ریال",11f,muted))
+                box.addView(button("افزودن به فهرست محاسبه",true){addServiceLine(labBasket,t);renderServiceBasket(labBasket,labContainer,"آزمایشگاه")})
+                results.addView(box,lp(b=8))
+            }
+        }
+        var pending:Runnable?=null
+        input.addTextChangedListener(object:TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){
+                pending?.let{mainHandler.removeCallbacks(it)}
+                val q=s?.toString()?.trim().orEmpty()
+                val task=Runnable{render(q)}
+                pending=task;mainHandler.postDelayed(task,160)
+            }
+            override fun afterTextChanged(s:Editable?){}
+        })
+        section("آزمایش‌های انتخاب‌شده")
+        val basketView=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        content.addView(basketView);labContainer=basketView
+        renderServiceBasket(labBasket,labContainer,"آزمایشگاه")
+    }
+    private fun addServiceLine(target:LinkedHashMap<String,BasketLine>,t:Tariff){
+        val old=target[t.code]
+        if(old==null)target[t.code]=BasketLine(t,1) else old.quantity++
+    }
+    private fun renderServiceBasket(target:LinkedHashMap<String,BasketLine>,container:LinearLayout?,label:String){
+        val parent=container?:return
+        parent.removeAllViews()
+        if(target.isEmpty()){
+            parent.addView(empty("هنوز خدمتی انتخاب نشده","با جستجوی کد یا نام، خدمات موردنظر را اضافه کنید."))
+            return
+        }
+        var total=0L;var base=0L;var supplement=0L
+        target.values.forEach{line->
+            val t=line.tariff;val q=line.quantity
+            val amount=t.rate(facility)*q
+            total+=amount
+            base+=(if(facility==3)t.governmentBaseShare() else t.baseShare())*q
+            if(facility!=3)supplement+=t.supplementary(facility)*q
+            val box=card()
+            box.addView(text("کد ${t.code}",11f,blue,true))
+            box.addView(text(t.title,12.5f,navy,true).apply{setPadding(0,dp(5),0,dp(6))})
+            box.addView(text("تعرفه واحد: ${fmt(t.rate(facility))} ریال",10.5f,muted))
+            val controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+            controls.addView(button("−",false){if(line.quantity>1)line.quantity-- else target.remove(t.code);renderServiceBasket(target,parent,label)},lp(dp(44),dp(40)))
+            controls.addView(text("تعداد: $q",12f,navy,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(0,dp(40),1f))
+            controls.addView(button("+",false){line.quantity++;renderServiceBasket(target,parent,label)},lp(dp(44),dp(40)))
+            box.addView(controls,lp(b=6))
+            box.addView(text("جمع ردیف: ${fmt(amount)} ریال",11.5f,blue,true))
+            parent.addView(box,lp(b=8))
+        }
+        val summary=card()
+        summary.addView(text("خلاصه محاسبه",14f,navy,true))
+        valueRow(summary,"نوع مرکز",facilityNames[facility])
+        valueRow(summary,"جمع تعرفه $label",fmt(total)+" ریال")
+        valueRow(summary,if(facility==3)"سهم بیمه پایه" else "مبلغ قابل محاسبه تکمیلی",fmt(if(facility==3)base else supplement)+" ریال")
+        if(facility==3)valueRow(summary,"فرانشیز بیمار طبق کد",fmt(target.values.sumOf{it.tariff.governmentCopay()*it.quantity})+" ریال")
+        parent.addView(summary,lp(b=10))
+        parent.addView(button("پاک کردن فهرست",false){target.clear();renderServiceBasket(target,parent,label)})
+    }
+
     private fun button(title:String,primary:Boolean,click:()->Unit):TextView=TextView(this).apply{
         text=title;textSize=13.5f
         if(primary){setTextColor(Color.WHITE);typeface=Typeface.DEFAULT_BOLD;background=shape(blue,12)}
