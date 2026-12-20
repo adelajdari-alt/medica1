@@ -5,6 +5,8 @@ on:
   push:
     paths:
       - '.github/workflows/build-apk.yml'
+      - 'app/**'
+      - 'build.gradle.kts'
 
 jobs:
   build:
