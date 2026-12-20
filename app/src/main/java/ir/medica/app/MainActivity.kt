@@ -818,6 +818,7 @@ class MainActivity : Activity() {
                 "hiv" to listOf("803186","803185"), "hivab" to listOf("803186"), "hivp24" to listOf("803185"),
                 // Urine and stool
                 "urine" to listOf("800200"), "urinalysis" to listOf("800200"), "uaurine" to listOf("800200"), "آزمایشادرار" to listOf("800200"),
+                "urineculture" to listOf("804000"), "uc" to listOf("804000"), "bloodculture" to listOf("804010"), "throatculture" to listOf("804015"), "woundculture" to listOf("804035","804183"), "vaginalculture" to listOf("804040"), "fungalculture" to listOf("804095"), "fungalsmear" to listOf("804090"), "tbsmear" to listOf("804075"), "tbculture" to listOf("804080"), "ubt" to listOf("804165"),
                 "stoolculture" to listOf("804005"), "fecalculture" to listOf("804005"), "stoolova" to listOf("804100"), "ovaandparasites" to listOf("804100"),
                 "fit" to listOf("804105"), "occultblood" to listOf("804105"), "hpyloriantigen" to listOf("803560")
             )
