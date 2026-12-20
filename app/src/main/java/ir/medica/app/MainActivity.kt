@@ -119,8 +119,9 @@ class MainActivity : Activity() {
         typeface=Typeface.create("sans-serif",if(bold) Typeface.BOLD else Typeface.NORMAL)
         textLocale=Locale("fa")
         gravity=Gravity.RIGHT or Gravity.CENTER_VERTICAL
-        textDirection=View.TEXT_DIRECTION_FIRST_STRONG_RTL
+        textDirection=View.TEXT_DIRECTION_RTL
         layoutDirection=View.LAYOUT_DIRECTION_RTL
+        textAlignment=View.TEXT_ALIGNMENT_VIEW_START
         includeFontPadding=true
         setLineSpacing(dp(2).toFloat(),1.0f)
     }
@@ -469,8 +470,9 @@ class MainActivity : Activity() {
         hint=hintText;textSize=14f;setSingleLine(true);background=shape(Color.WHITE,14);setTextColor(ink);setHintTextColor(muted)
         typeface=Typeface.create("sans-serif",Typeface.NORMAL)
         textLocale=Locale("fa")
-        textDirection=View.TEXT_DIRECTION_FIRST_STRONG_RTL
+        textDirection=View.TEXT_DIRECTION_RTL
         layoutDirection=View.LAYOUT_DIRECTION_RTL
+        textAlignment=View.TEXT_ALIGNMENT_VIEW_START
         gravity=Gravity.CENTER_VERTICAL or Gravity.RIGHT
         setPadding(dp(14),dp(13),dp(14),dp(13))
     }
