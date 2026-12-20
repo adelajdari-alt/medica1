@@ -491,6 +491,29 @@ class MainActivity : Activity() {
         gravity=Gravity.CENTER_VERTICAL or Gravity.RIGHT
         setPadding(dp(14),dp(13),dp(14),dp(13))
     }
+    private fun expandableText(value:String,size:Float,color:Int,bold:Boolean=false,top:Int=0,bottom:Int=0):LinearLayout{
+        val wrap=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(0,top,0,bottom)}
+        val body=TextView(this).apply{
+            text=value;textSize=size;setTextColor(color)
+            if(bold)setTypeface(typeface,Typeface.BOLD)
+            maxLines=3;ellipsize=android.text.TextUtils.TruncateAt.END
+        }
+        wrap.addView(body)
+        if(value.length>105){
+            val more=TextView(this).apply{
+                text="بیشتر";textSize=11f;setTextColor(blue);setPadding(0,dp(3),0,0)
+                setTypeface(typeface,Typeface.BOLD)
+                setOnClickListener{
+                    val expanded=body.maxLines==3
+                    body.maxLines=if(expanded)Int.MAX_VALUE else 3
+                    body.ellipsize=if(expanded)null else android.text.TextUtils.TruncateAt.END
+                    text=if(expanded)"کمتر" else "بیشتر"
+                }
+            }
+            wrap.addView(more)
+        }
+        return wrap
+    }
     private fun tariffCard(parent:LinearLayout,t:Tariff){
         val box=card()
         val top=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
@@ -598,7 +621,7 @@ class MainActivity : Activity() {
                     else found.forEach{t->
                         val row=card()
                         row.addView(text("کد ${t.code}${if(t.feature.contains('+') || t.feature.contains('#')) "  ${t.feature}" else ""}",11f,blue,true))
-                        row.addView(text(t.title,12.5f,navy,true).apply{setPadding(0,dp(5),0,dp(7))})
+                        row.addView(expandableText(t.title,12.5f,navy,true,dp(5),dp(7)))
                         row.addView(text("تعرفه ${facilityNames[facility]}: ${fmt(t.rate(facility))} ریال",11f,muted))
                         row.addView(button("افزودن به فهرست",true){addToBasket(t);renderBasket();input.text.clear()})
                         results.addView(row,lp(b=8))
@@ -627,7 +650,7 @@ class MainActivity : Activity() {
             total+=tariff;base+=baseLine;supplement+=sup
             val box=card()
             box.addView(text("کد ${t.code}${if(t.feature.contains('+') || t.feature.contains('#')) "  ${t.feature}" else ""}",11f,blue,true))
-            box.addView(text(t.title,13f,navy,true).apply{setPadding(0,dp(5),0,dp(5))})
+            box.addView(expandableText(t.title,13f,navy,true,dp(5),dp(5)))
             box.addView(text("تعرفه واحد: ${fmt(t.rate(facility))} ریال",11f,muted))
             val controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
             controls.addView(button("−",false){if(line.quantity>1)line.quantity-- else basket.remove(t.code);renderBasket()},lp(dp(48),dp(42)))
@@ -802,7 +825,7 @@ class MainActivity : Activity() {
             }
             val box=card()
             box.addView(text("کد ${t.code}",11f,blue,true))
-            box.addView(text(t.title,12.5f,navy,true).apply{setPadding(0,dp(5),0,dp(6))})
+            box.addView(expandableText(t.title,12.5f,navy,true,dp(5),dp(6)))
             box.addView(text("تعرفه واحد: ${fmt(unit)} ریال",10.5f,muted))
             val controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
             controls.addView(button("−",false){if(line.quantity>1)line.quantity-- else physioBasket.remove(t.code);renderPhysioBasket()},lp(dp(44),dp(40)))
@@ -988,7 +1011,7 @@ class MainActivity : Activity() {
             if(facility!=3)supplement+=t.supplementary(facility)*q
             val box=card()
             box.addView(text("کد ${t.code}",11f,blue,true))
-            box.addView(text(t.title,12.5f,navy,true).apply{setPadding(0,dp(5),0,dp(6))})
+            box.addView(expandableText(t.title,12.5f,navy,true,dp(5),dp(6)))
             box.addView(text("تعرفه واحد: ${fmt(t.rate(facility))} ریال",10.5f,muted))
             val controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
             controls.addView(button("−",false){if(line.quantity>1)line.quantity-- else target.remove(t.code);renderServiceBasket(target,parent,label)},lp(dp(44),dp(40)))
