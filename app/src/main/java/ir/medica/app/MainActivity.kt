@@ -764,7 +764,8 @@ class MainActivity : Activity() {
             val aliasMap=mapOf(
                 // Hematology and routine panels
                 "cbc" to listOf("802000"), "hemogram" to listOf("802000"), "bloodcount" to listOf("802000"), "completebloodcount" to listOf("802000"), "شمارشکاملخون" to listOf("802000"), "cbcdiff" to listOf("802000"),
-                "fbs" to listOf("800400"), "glucose" to listOf("800400"), "bs" to listOf("800400"), "قندخون" to listOf("800400"),
+                "آزمایشکاملخون" to listOf("802000"), "شمارشسلولهایخون" to listOf("802000"), "سلولهایخون" to listOf("802000"), "هموگرام" to listOf("802000"), "سیبیسی" to listOf("802000"),
+                "fbs" to listOf("800400"), "fastingbloodsugar" to listOf("800400"), "fastingglucose" to listOf("800400"), "glucose" to listOf("800400"), "bs" to listOf("800400"), "قندخون" to listOf("800400"), "قندناشتا" to listOf("800400"), "قندخونناشتا" to listOf("800400"), "گلوکزناشتا" to listOf("800400"),
                 "esr" to listOf("802030"), "sedrate" to listOf("802030"), "سدیمانتاسیون" to listOf("802030"),
                 "retic" to listOf("802020"), "reticulocyte" to listOf("802020"), "reticulocytes" to listOf("802020"), "رتیکولوسیت" to listOf("802020"),
                 "platelet" to listOf("802025"), "plt" to listOf("802025"), "پلاکت" to listOf("802025"),
@@ -817,13 +818,22 @@ class MainActivity : Activity() {
                 "hcv" to listOf("803255","805102","805082"), "hcvab" to listOf("803255"), "hcvpcr" to listOf("805102"), "hcvviralload" to listOf("805082"),
                 "hiv" to listOf("803186","803185"), "hivab" to listOf("803186"), "hivp24" to listOf("803185"),
                 // Urine and stool
-                "urine" to listOf("800200"), "urinalysis" to listOf("800200"), "uaurine" to listOf("800200"), "آزمایشادرار" to listOf("800200"),
-                "urineculture" to listOf("804000"), "uc" to listOf("804000"), "bloodculture" to listOf("804010"), "throatculture" to listOf("804015"), "woundculture" to listOf("804035","804183"), "vaginalculture" to listOf("804040"), "fungalculture" to listOf("804095"), "fungalsmear" to listOf("804090"), "tbsmear" to listOf("804075"), "tbculture" to listOf("804080"), "ubt" to listOf("804165"),
+                "urine" to listOf("800200"), "urinalysis" to listOf("800200"), "uaurine" to listOf("800200"), "آزمایشادرار" to listOf("800200"), "آزمایشکاملادرار" to listOf("800200"), "آنالیزادرار" to listOf("800200"), "تجزیهادرار" to listOf("800200"), "ادرارکامل" to listOf("800200"),
+                "urineculture" to listOf("804000"), "uc" to listOf("804000"), "کشتادرار" to listOf("804000"), "کشتادرارواستریپ" to listOf("804000"), "bloodculture" to listOf("804010"), "کشتخون" to listOf("804010"), "throatculture" to listOf("804015"), "کشتحلق" to listOf("804015"), "woundculture" to listOf("804035","804183"), "کشتزخم" to listOf("804035","804183"), "vaginalculture" to listOf("804040"), "کشتواژن" to listOf("804040"), "fungalculture" to listOf("804095"), "کشتقارچ" to listOf("804095"), "fungalsmear" to listOf("804090"), "tbsmear" to listOf("804075"), "tbculture" to listOf("804080"), "ubt" to listOf("804165"), "تستتنفسیهلیکوباکتر" to listOf("804165"),
                 "stoolculture" to listOf("804005"), "fecalculture" to listOf("804005"), "stoolova" to listOf("804100"), "ovaandparasites" to listOf("804100"),
                 "fit" to listOf("804105"), "occultblood" to listOf("804105"), "hpyloriantigen" to listOf("803560")
             )
-            val aliases=aliasMap[q] ?: emptyList()
-            if(aliases.isNotEmpty())return aliases.mapNotNull{c->data.firstOrNull{it.code==c}}
+            val exactAliases=aliasMap[q] ?: emptyList()
+            if(exactAliases.isNotEmpty())return exactAliases.distinct().mapNotNull{c->data.firstOrNull{it.code==c}}
+            // Match partial abbreviations and Persian clinical phrases as well as exact aliases.
+            // Avoid one- and two-character Latin fragments such as "a", "k" or "na".
+            val latinOnly=q.all { it in 'a'..'z' || it in '0'..'9' }
+            val minLength=if(latinOnly) 3 else 2
+            val aliasCodes=if(q.length>=minLength) aliasMap.entries
+                .filter { (alias,_) -> alias.length>=minLength && (alias.startsWith(q) || q.startsWith(alias)) }
+                .sortedByDescending { it.key.length }
+                .flatMap { it.value }.distinct() else emptyList()
+            if(aliasCodes.isNotEmpty())return aliasCodes.mapNotNull{c->data.firstOrNull{it.code==c}}
             return data.asSequence().filter{it.code.startsWith("8") && matches(it,raw)}.take(30).toList()
         }
         fun render(q:String){
