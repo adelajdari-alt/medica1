@@ -50,7 +50,7 @@ private data class Tariff(
         )) 0.70 else 0.30
     }
     fun governmentCopay()=special()?.get(6)?.let{rounded(it.toDouble()*governmentCopayRatio())} ?: rounded(governmentRaw()*governmentCopayRatio())
-    fun governmentBaseShare()=government()-governmentCopay()
+    fun governmentBaseShare()=baseShareOverrides[code] ?: (government()-governmentCopay())
     private fun special():LongArray?=visitRates[code]
     fun privateRate():Long = special()?.get(0) ?: rounded(professional*(if(code.toIntOrNull()!=null && code.toInt()>=978010) 1040000.0 else 1850000.0)+technical*(if(code.toIntOrNull()!=null && code.toInt()>=978010) 4450000.0 else 5100000.0))
     fun charityRate():Long = special()?.get(2) ?: rounded(professional*1850000.0+technical*4340000.0)
@@ -60,6 +60,9 @@ private data class Tariff(
     fun supplementary(facility:Int):Long=when(facility){0->special()?.get(1) ?: privateRate()-baseShare();1->special()?.get(3) ?: charityRate()-baseShare();2->special()?.get(5) ?: publicRate()-baseShare();else->0L}
     companion object {
         // Exact amounts from the workbook's dedicated outpatient-visit table (18 codes).
+        // Confirmed basic-insurance share overrides for outpatient services.
+        // Physiotherapy routine code 901645: 921,200 IRR, as confirmed by the user.
+        private val baseShareOverrides:Map<String,Long> = mapOf("901645" to 921200L)
         private val visitRates:Map<String,LongArray> = mapOf(
             "970000" to longArrayOf(3577000,2674315,3242000,2339315,2382000,1479315,1289550),
             "970005" to longArrayOf(3577000,2674315,3242000,2339315,2382000,1479315,1289550),
