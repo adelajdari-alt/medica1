@@ -814,7 +814,7 @@ class MainActivity : Activity() {
                 "hbsag" to listOf("803205"), "hepatitisbsurfaceantigen" to listOf("803205"), "antihbs" to listOf("803220"), "hbsab" to listOf("803220"),
                 "hbvpcr" to listOf("805084","805094"), "hbvviralload" to listOf("805084"), "hbvqualitativepcr" to listOf("805094"),
                 "hivpcr" to listOf("805100"), "hivviralload" to listOf("805081"), "hivp24" to listOf("803190"),
-                "hcv" to listOf("803255","805102"), "hcvab" to listOf("803255"), "hcvpcr" to listOf("805102"),
+                "hcv" to listOf("803255","805102","805082"), "hcvab" to listOf("803255"), "hcvpcr" to listOf("805102"), "hcvviralload" to listOf("805082"),
                 "hiv" to listOf("803186","803185"), "hivab" to listOf("803186"), "hivp24" to listOf("803185"),
                 // Urine and stool
                 "urine" to listOf("800200"), "urinalysis" to listOf("800200"), "uaurine" to listOf("800200"), "آزمایشادرار" to listOf("800200"),
