@@ -767,8 +767,8 @@ class MainActivity : Activity() {
                 "fbs" to listOf("800400"), "glucose" to listOf("800400"), "bs" to listOf("800400"), "قندخون" to listOf("800400"),
                 "2hpp" to listOf("800405"), "pp2" to listOf("800405"), "gtt" to listOf("800410"), "ogtt" to listOf("800410"),
                 "bun" to listOf("800415"), "urea" to listOf("800415"), "اوره" to listOf("800415"),
-                "creatinine" to listOf("800420"), "creat" to listOf("800420"), "cr" to listOf("800420"), "کراتینین" to listOf("800420"),
-                "uricacid" to listOf("800425"), "ua" to listOf("800200","800425"), "اسیداوریک" to listOf("800425"),
+                "creatinine" to listOf("800420"), "creat" to listOf("800420"),  "کراتینین" to listOf("800420"),
+                "uricacid" to listOf("800425"),  "اسیداوریک" to listOf("800425"),
                 // Lipid profile
                 "tg" to listOf("800430"), "triglyceride" to listOf("800430"), "triglycerides" to listOf("800430"),
                 "chol" to listOf("800435"), "cholesterol" to listOf("800435"), "tc" to listOf("800435"),
@@ -799,7 +799,7 @@ class MainActivity : Activity() {
                 "b12" to listOf("801130"), "vitaminb12" to listOf("801130"), "vitaminc" to listOf("801110"),
                 "cortisol" to listOf("801550","801551"), "acth" to listOf("801545"), "hgh" to listOf("801555"),
                 "amh" to listOf("803510"), "psa" to listOf("801820","801825"), "freepsa" to listOf("801825"),
-                "beta hcg" to listOf("801490"), "betahcg" to listOf("801490"),
+                "betahcg" to listOf("801590","801591","801595"), "freebetahcg" to listOf("801620"), "hcgurine" to listOf("802870"),
                 // Coagulation, inflammation and immunology
                 "pt" to listOf("802215"), "inr" to listOf("802215"), "ptinr" to listOf("802215"), "ptt" to listOf("802220"), "aptt" to listOf("802220"),
                 "crp" to listOf("802800","802805"), "hscrp" to listOf("803325"), "ana" to listOf("802880","802881"),
