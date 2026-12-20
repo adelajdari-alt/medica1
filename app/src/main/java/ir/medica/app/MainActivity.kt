@@ -724,21 +724,43 @@ class MainActivity : Activity() {
         franchiseCard.addView(franchiseInput,lp(b=5))
         franchiseCard.addView(text("فرانشیز ریالی به‌صورت خودکار محاسبه و با سهم بیمه پایه مقایسه می‌شود.",10.5f,muted))
         content.addView(franchiseCard,lp(b=12))
-        section("افزودن خدمات جانبی","لیزر کم‌توان، لیزر پرتوان و سایر خدمات مجاز را در صورت نیاز اضافه کنید.")
-        val input=searchInput("کد یا نام خدمت جانبی...")
+        section("خدمات انتخاب‌شده و نتیجه محاسبه","فهرست خدمات و مبلغ نهایی همین‌جا به‌روز می‌شود.")
+        val basketView=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        content.addView(basketView,lp(b=14));physioContainer=basketView
+        renderPhysioBasket()
+
+        section("افزودن خدمات جانبی","برای لیزر و سایر خدمات، نام یا کد را جستجو کنید؛ تعداد را با + و − تغییر دهید.")
+        val input=searchInput("مثلاً: لیزر، مگنت یا کد خدمت...")
         content.addView(input,lp(b=8))
-        val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};content.addView(results,lp(b=12))
+        val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        content.addView(results,lp(b=12))
         val allowed=setOf("901620","901625","901645","901646","901660","901662","901665","901670","901680","901685","901690")
         fun render(q:String){
             results.removeAllViews()
-            val found=data.filter{it.code in allowed&&it.code!="901645"&&(q.isBlank()||matches(it,q))}.take(20)
-            if(found.isEmpty()){if(q.isNotBlank())results.addView(empty("خدمتی پیدا نشد","کد یا عبارت دیگری را جستجو کنید."))}
+            if(q.isBlank()){
+                results.addView(text("خدمات جانبی فقط پس از جستجو نمایش داده می‌شوند تا فهرست طولانی و گیج‌کننده نباشد.",11.5f,muted).apply{setPadding(dp(4),dp(5),dp(4),dp(8))})
+                return
+            }
+            val found=data.filter{it.code in allowed&&it.code!="901645"&&matches(it,q)}.take(20)
+            if(found.isEmpty())results.addView(empty("خدمتی پیدا نشد","کد یا عبارت دیگری را جستجو کنید."))
             else found.forEach{t->
                 val box=card()
                 box.addView(text("کد "+t.code,11f,blue,true))
                 box.addView(text(t.title,12.5f,navy,true).apply{setPadding(0,dp(5),0,dp(7))})
-                box.addView(text("تعرفه واحد: "+fmt(t.rate(facility))+" ریال",11f,muted))
-                box.addView(button("افزودن به محاسبه",true){addServiceLine(physioBasket,t);renderPhysioBasket()})
+                box.addView(text("تعرفه هر واحد: "+fmt(t.rate(facility))+" ریال",11f,muted))
+                val controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+                val quantity=physioBasket[t.code]?.quantity?:0
+                controls.addView(button("−",false){
+                    val line=physioBasket[t.code]
+                    if(line!=null){if(line.quantity>1)line.quantity-- else physioBasket.remove(t.code)}
+                    renderPhysioBasket();render(q)
+                },lp(dp(44),dp(40)))
+                controls.addView(text(if(quantity==0)"افزودن به محاسبه" else "تعداد انتخاب‌شده: $quantity",12f,navy,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(0,dp(40),1f))
+                controls.addView(button("+",true){
+                    addServiceLine(physioBasket,t)
+                    renderPhysioBasket();render(q)
+                },lp(dp(44),dp(40)))
+                box.addView(controls,lp(b=3))
                 results.addView(box,lp(b=8))
             }
         }
@@ -753,10 +775,6 @@ class MainActivity : Activity() {
             }
             override fun afterTextChanged(s:Editable?){}
         })
-        section("خدمات انتخاب‌شده")
-        val basketView=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        content.addView(basketView);physioContainer=basketView
-        renderPhysioBasket()
     }
     private var physioContainer:LinearLayout?=null
     private var labContainer:LinearLayout?=null
