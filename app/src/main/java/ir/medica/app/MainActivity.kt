@@ -115,6 +115,7 @@ class MainActivity : Activity() {
     private val basket= linkedMapOf<String,BasketLine>()
     private val physioBasket= linkedMapOf<String,BasketLine>()
     private val labBasket= linkedMapOf<String,BasketLine>()
+    private var physioFranchisePercent=0.0
     private lateinit var root:LinearLayout
     private lateinit var content:LinearLayout
     private lateinit var bottom:LinearLayout
@@ -669,7 +670,7 @@ class MainActivity : Activity() {
             onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
                 override fun onNothingSelected(parent:AdapterView<*>?){}
                 override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){
-                    facility=position;renderServiceBasket(physioBasket,physioContainer,"فیزیوتراپی")
+                    facility=position;renderPhysioBasket()
                 }
             }
         }
@@ -696,10 +697,33 @@ class MainActivity : Activity() {
                 android.widget.Toast.makeText(this,"تعداد اندام و جلسات را بین ۱ تا ۲۰ و ۱ تا ۲۰۰ وارد کنید.",android.widget.Toast.LENGTH_SHORT).show()
             }else if(routine!=null){
                 physioBasket["901645"]=BasketLine(routine,limbCount*sessionCount)
-                renderServiceBasket(physioBasket,physioContainer,"فیزیوتراپی")
+                renderPhysioBasket()
             }
         })
         content.addView(countCard,lp(b=12))
+        section("فرانشیز قرارداد","درصد فرانشیز را نسبت به جمع کل تعرفه خدمات وارد کنید.")
+        val franchiseCard=card()
+        franchiseCard.addView(text("درصد فرانشیز (%)",11f,muted,true))
+        val franchiseInput=EditText(this).apply{
+            hint="مثلاً ۳۰";setSingleLine(true)
+            inputType=android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            textSize=14f;gravity=Gravity.RIGHT
+            background=shape(Color.rgb(245,248,252),10);setPadding(dp(12),dp(10),dp(12),dp(10))
+            textDirection=View.TEXT_DIRECTION_LTR;textAlignment=View.TEXT_ALIGNMENT_VIEW_END
+            setText(if(physioFranchisePercent==0.0) "" else physioFranchisePercent.toString())
+        }
+        franchiseInput.addTextChangedListener(object:TextWatcher{
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){
+                val p=s?.toString()?.replace("٫",".")?.toDoubleOrNull()?:0.0
+                physioFranchisePercent=p.coerceIn(0.0,100.0)
+                renderPhysioBasket()
+            }
+            override fun afterTextChanged(s:Editable?){}
+        })
+        franchiseCard.addView(franchiseInput,lp(b=5))
+        franchiseCard.addView(text("فرانشیز ریالی به‌صورت خودکار محاسبه و با سهم بیمه پایه مقایسه می‌شود.",10.5f,muted))
+        content.addView(franchiseCard,lp(b=12))
         section("افزودن خدمات جانبی","لیزر کم‌توان، لیزر پرتوان و سایر خدمات مجاز را در صورت نیاز اضافه کنید.")
         val input=searchInput("کد یا نام خدمت جانبی...")
         content.addView(input,lp(b=8))
@@ -714,7 +738,7 @@ class MainActivity : Activity() {
                 box.addView(text("کد "+t.code,11f,blue,true))
                 box.addView(text(t.title,12.5f,navy,true).apply{setPadding(0,dp(5),0,dp(7))})
                 box.addView(text("تعرفه واحد: "+fmt(t.rate(facility))+" ریال",11f,muted))
-                box.addView(button("افزودن به محاسبه",true){addServiceLine(physioBasket,t);renderServiceBasket(physioBasket,physioContainer,"فیزیوتراپی")})
+                box.addView(button("افزودن به محاسبه",true){addServiceLine(physioBasket,t);renderPhysioBasket()})
                 results.addView(box,lp(b=8))
             }
         }
@@ -732,10 +756,58 @@ class MainActivity : Activity() {
         section("خدمات انتخاب‌شده")
         val basketView=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         content.addView(basketView);physioContainer=basketView
-        renderServiceBasket(physioBasket,physioContainer,"فیزیوتراپی")
+        renderPhysioBasket()
     }
     private var physioContainer:LinearLayout?=null
     private var labContainer:LinearLayout?=null
+
+    private fun renderPhysioBasket(){
+        val parent=physioContainer?:return
+        parent.removeAllViews()
+        if(physioBasket.isEmpty()){
+            parent.addView(empty("هنوز خدمتی انتخاب نشده","خدمت روتین یا خدمات جانبی را اضافه کنید."))
+            return
+        }
+        var total=0L
+        var base=0L
+        physioBasket.values.forEach{line->
+            val t=line.tariff
+            val q=line.quantity
+            val unit=t.rate(facility)
+            val amount=unit*q
+            total+=amount
+            // Only routine physiotherapy (901645) and assessment/planning (901620)
+            // are eligible for the basic-insurance share.
+            if(t.code=="901645" || t.code=="901620"){
+                val unitBase=if(t.code=="901645") 921200L else t.governmentBaseShare()
+                base+=unitBase*q
+            }
+            val box=card()
+            box.addView(text("کد \${t.code}",11f,blue,true))
+            box.addView(text(t.title,12.5f,navy,true).apply{setPadding(0,dp(5),0,dp(6))})
+            box.addView(text("تعرفه واحد: \${fmt(unit)} ریال",10.5f,muted))
+            val controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+            controls.addView(button("−",false){if(line.quantity>1)line.quantity-- else physioBasket.remove(t.code);renderPhysioBasket()},lp(dp(44),dp(40)))
+            controls.addView(text("تعداد: $q",12f,navy,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(0,dp(40),1f))
+            controls.addView(button("+",false){line.quantity++;renderPhysioBasket()},lp(dp(44),dp(40)))
+            box.addView(controls,lp(b=6))
+            box.addView(text("جمع ردیف: \${fmt(amount)} ریال",11.5f,blue,true))
+            parent.addView(box,lp(b=8))
+        }
+        val franchise=(total*physioFranchisePercent/100.0).roundToLong()
+        val deduction=maxOf(franchise,base)
+        val summary=card()
+        summary.addView(text("خلاصه محاسبه فیزیوتراپی",14f,navy,true))
+        valueRow(summary,"نوع مرکز",facilityNames[facility])
+        valueRow(summary,"جمع کل تعرفه خدمات",fmt(total)+" ریال")
+        valueRow(summary,"سهم بیمه پایه (فقط خدمات مشمول)",fmt(base)+" ریال")
+        valueRow(summary,"درصد فرانشیز قرارداد",fmt(physioFranchisePercent)+"٪")
+        valueRow(summary,"فرانشیز محاسبه‌شده",fmt(franchise)+" ریال")
+        valueRow(summary,"مبنای کسر؛ عدد بزرگ‌تر",fmt(deduction)+" ریال")
+        valueRow(summary,"مانده پس از کسر",fmt((total-deduction).coerceAtLeast(0L))+" ریال")
+        parent.addView(summary,lp(b=10))
+        parent.addView(button("پاک کردن فهرست",false){physioBasket.clear();renderPhysioBasket()})
+    }
 
     private fun labCalculator(){
         current="calc";nav();content.removeAllViews()
