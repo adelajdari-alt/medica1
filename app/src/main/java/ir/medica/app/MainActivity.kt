@@ -812,8 +812,8 @@ class MainActivity : Activity() {
                 "antidsdna" to listOf("803505"), "dsdna" to listOf("803505"),
                 // Infectious disease; qualitative antibody and PCR are not conflated
                 "hbsag" to listOf("803205"), "hepatitisbsurfaceantigen" to listOf("803205"), "antihbs" to listOf("803220"), "hbsab" to listOf("803220"),
-                "hbvpcr" to listOf("805084","805094"), "hbvviral load" to listOf("805084"), "hbvqualitativepcr" to listOf("805094"),
-                "hivpcr" to listOf("805100"), "hivviral load" to listOf("805081"), "hivp24" to listOf("803190"),
+                "hbvpcr" to listOf("805084","805094"), "hbvviralload" to listOf("805084"), "hbvqualitativepcr" to listOf("805094"),
+                "hivpcr" to listOf("805100"), "hivviralload" to listOf("805081"), "hivp24" to listOf("803190"),
                 "hcv" to listOf("803255","805102"), "hcvab" to listOf("803255"), "hcvpcr" to listOf("805102"),
                 "hiv" to listOf("803186","803185"), "hivab" to listOf("803186"), "hivp24" to listOf("803185"),
                 // Urine and stool
