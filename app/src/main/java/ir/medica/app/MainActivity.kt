@@ -762,25 +762,56 @@ class MainActivity : Activity() {
         fun labCandidates(raw:String):List<Tariff>{
             val q=normalizeSearch(raw).replace(" ","")
             val aliasMap=mapOf(
-                "cbc" to listOf("802000"),"hemogram" to listOf("802000"),"bloodcount" to listOf("802000"),
-                "fbs" to listOf("800400"),"glucose" to listOf("800400"),"bs" to listOf("800400"),
-                "2hpp" to listOf("800405"),"gtt" to listOf("800410"),
-                "bun" to listOf("800415"),"urea" to listOf("800415"),"creatinine" to listOf("800420"),"cr" to listOf("800420"),
-                "uricacid" to listOf("800425"),"tg" to listOf("800430"),"triglyceride" to listOf("800430"),
-                "chol" to listOf("800435"),"cholesterol" to listOf("800435"),"hdl" to listOf("800440"),"ldl" to listOf("800445"),
-                "na" to listOf("800460"),"sodium" to listOf("800460","800461"),"k" to listOf("800465"),"potassium" to listOf("800465","800466"),
-                "cl" to listOf("800470"),"chloride" to listOf("800470","800471"),"co2" to listOf("800475"),"hco3" to listOf("800475"),
-                "ca" to listOf("800485"),"calcium" to listOf("800485","800486"),"phosphorus" to listOf("800495","800496"),"phos" to listOf("800495"),
-                "iron" to listOf("800500"),"fe" to listOf("800500"),"albumin" to listOf("800515"),
-                "ast" to listOf("800530"),"sgot" to listOf("800530"),"alt" to listOf("800535"),"sgpt" to listOf("800535"),"ggt" to listOf("800605"),
-                "hba1c" to listOf("800800"),"a1c" to listOf("800800"),
-                "tsh" to listOf("801415","801417"),"fsh" to listOf("801440","801441"),"lh" to listOf("801445","801447"),
-                "testosterone" to listOf("801455","801460"),"psa" to listOf("801820","801825"),"freepsa" to listOf("801825"),
-                "pt" to listOf("802215"),"inr" to listOf("802215"),"ptinr" to listOf("802215"),"ptt" to listOf("802220"),"aptt" to listOf("802220"),
-                "crp" to listOf("802800","802805"),"hscrp" to listOf("803325"),"ana" to listOf("802880","802881"),
-                "antidsdna" to listOf("803505"),"dsdna" to listOf("803505"),"hbsag" to listOf("803205"),
-                "hcv" to listOf("803255","805102"),"hcvab" to listOf("803255"),"hiv" to listOf("803186","803185"),
-                "amh" to listOf("803510"),"urine" to listOf("800200"),"uaurine" to listOf("800200")
+                // Hematology and routine panels
+                "cbc" to listOf("802000"), "hemogram" to listOf("802000"), "bloodcount" to listOf("802000"), "completebloodcount" to listOf("802000"), "شمارشکاملخون" to listOf("802000"), "cbcdiff" to listOf("802000"),
+                "fbs" to listOf("800400"), "glucose" to listOf("800400"), "bs" to listOf("800400"), "قندخون" to listOf("800400"),
+                "2hpp" to listOf("800405"), "pp2" to listOf("800405"), "gtt" to listOf("800410"), "ogtt" to listOf("800410"),
+                "bun" to listOf("800415"), "urea" to listOf("800415"), "اوره" to listOf("800415"),
+                "creatinine" to listOf("800420"), "creat" to listOf("800420"), "cr" to listOf("800420"), "کراتینین" to listOf("800420"),
+                "uricacid" to listOf("800425"), "ua" to listOf("800200","800425"), "اسیداوریک" to listOf("800425"),
+                // Lipid profile
+                "tg" to listOf("800430"), "triglyceride" to listOf("800430"), "triglycerides" to listOf("800430"),
+                "chol" to listOf("800435"), "cholesterol" to listOf("800435"), "tc" to listOf("800435"),
+                "hdl" to listOf("800440"), "hdlcholesterol" to listOf("800440"), "ldl" to listOf("800445"), "ldlcholesterol" to listOf("800445"),
+                // Electrolytes and minerals: serum and urine are kept as separate selectable codes
+                "na" to listOf("800460","800461"), "sodium" to listOf("800460","800461"), "سدیم" to listOf("800460","800461"),
+                "k" to listOf("800465","800466"), "potassium" to listOf("800465","800466"), "پتاسیم" to listOf("800465","800466"),
+                "cl" to listOf("800470","800471"), "chloride" to listOf("800470","800471"), "کلر" to listOf("800470","800471"),
+                "co2" to listOf("800475"), "hco3" to listOf("800475"), "bicarbonate" to listOf("800475"),
+                "ca" to listOf("800485","800486"), "calcium" to listOf("800485","800486"), "کلسیم" to listOf("800485","800486"),
+                "phosphorus" to listOf("800495","800496"), "phos" to listOf("800495","800496"), "phosphate" to listOf("800495","800496"),
+                "mg" to listOf("800810","800815"), "magnesium" to listOf("800810","800815"), "منیزیم" to listOf("800810","800815"),
+                "iron" to listOf("800500"), "fe" to listOf("800500"), "tibc" to listOf("800505"), "uibc" to listOf("800505"),
+                "albumin" to listOf("800515"), "alp" to listOf("800540"), "alkalinephosphatase" to listOf("800540"),
+                "ast" to listOf("800530"), "sgot" to listOf("800530"), "alt" to listOf("800535"), "sgpt" to listOf("800535"), "ggt" to listOf("800605"),
+                "amylase" to listOf("800585","800586"), "lipase" to listOf("800590"),
+                "hba1c" to listOf("800800"), "a1c" to listOf("800800"), "glycatedhemoglobin" to listOf("800800"),
+                // Thyroid and reproductive hormones: method-specific codes remain separate
+                "t3" to listOf("801400","801401"), "t4" to listOf("801405","801407"), "t3uptake" to listOf("801410","801411"),
+                "ft3" to listOf("801420","801421"), "freet3" to listOf("801420","801421"), "ft4" to listOf("801425","801427"), "freet4" to listOf("801425","801427"),
+                "tsh" to listOf("801415","801417"), "trh" to listOf("801430"),
+                "fsh" to listOf("801440","801441"), "lh" to listOf("801445","801447"), "lhurine" to listOf("801446"),
+                "prolactin" to listOf("801450","801451"), "پرولاکتین" to listOf("801450","801451"),
+                "testosterone" to listOf("801455"), "freetestosterone" to listOf("801460"),
+                "dheas" to listOf("801465"), "dhea" to listOf("801470"), "progesterone" to listOf("801475"), "17ohprogesterone" to listOf("801480"),
+                "estradiol" to listOf("801485"), "e2" to listOf("801485","801456"),
+                "vitamind" to listOf("801510"), "25ohd" to listOf("801510"), "25hydroxyvitamind" to listOf("801510"),
+                "b12" to listOf("801130"), "vitaminb12" to listOf("801130"), "vitaminc" to listOf("801110"),
+                "cortisol" to listOf("801550","801551"), "acth" to listOf("801545"), "hgh" to listOf("801555"),
+                "amh" to listOf("803510"), "psa" to listOf("801820","801825"), "freepsa" to listOf("801825"),
+                "beta hcg" to listOf("801490"), "betahcg" to listOf("801490"),
+                // Coagulation, inflammation and immunology
+                "pt" to listOf("802215"), "inr" to listOf("802215"), "ptinr" to listOf("802215"), "ptt" to listOf("802220"), "aptt" to listOf("802220"),
+                "crp" to listOf("802800","802805"), "hscrp" to listOf("803325"), "ana" to listOf("802880","802881"),
+                "antidsdna" to listOf("803505"), "dsdna" to listOf("803505"),
+                // Infectious disease; qualitative antibody and PCR are not conflated
+                "hbsag" to listOf("803205"), "hepatitisbsurfaceantigen" to listOf("803205"),
+                "hcv" to listOf("803255","805102"), "hcvab" to listOf("803255"), "hcvpcr" to listOf("805102"),
+                "hiv" to listOf("803186","803185"), "hivab" to listOf("803186"), "hivp24" to listOf("803185"),
+                // Urine and stool
+                "urine" to listOf("800200"), "urinalysis" to listOf("800200"), "uaurine" to listOf("800200"), "آزمایشادرار" to listOf("800200"),
+                "stoolculture" to listOf("804005"), "fecalculture" to listOf("804005"), "stoolova" to listOf("804100"), "ovaandparasites" to listOf("804100"),
+                "fit" to listOf("804105"), "occultblood" to listOf("804105"), "hpyloriantigen" to listOf("803560")
             )
             val aliases=aliasMap[q] ?: emptyList()
             if(aliases.isNotEmpty())return aliases.mapNotNull{c->data.firstOrNull{it.code==c}}
