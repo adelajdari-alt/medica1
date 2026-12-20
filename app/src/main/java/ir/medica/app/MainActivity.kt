@@ -765,6 +765,9 @@ class MainActivity : Activity() {
                 // Hematology and routine panels
                 "cbc" to listOf("802000"), "hemogram" to listOf("802000"), "bloodcount" to listOf("802000"), "completebloodcount" to listOf("802000"), "شمارشکاملخون" to listOf("802000"), "cbcdiff" to listOf("802000"),
                 "fbs" to listOf("800400"), "glucose" to listOf("800400"), "bs" to listOf("800400"), "قندخون" to listOf("800400"),
+                "esr" to listOf("802030"), "sedrate" to listOf("802030"), "سدیمانتاسیون" to listOf("802030"),
+                "retic" to listOf("802020"), "reticulocyte" to listOf("802020"), "reticulocytes" to listOf("802020"), "رتیکولوسیت" to listOf("802020"),
+                "platelet" to listOf("802025"), "plt" to listOf("802025"), "پلاکت" to listOf("802025"),
                 "2hpp" to listOf("800405"), "pp2" to listOf("800405"), "gtt" to listOf("800410"), "ogtt" to listOf("800410"),
                 "bun" to listOf("800415"), "urea" to listOf("800415"), "اوره" to listOf("800415"),
                 "creatinine" to listOf("800420"), "creat" to listOf("800420"),  "کراتینین" to listOf("800420"),
@@ -781,11 +784,13 @@ class MainActivity : Activity() {
                 "ca" to listOf("800485","800486"), "calcium" to listOf("800485","800486"), "کلسیم" to listOf("800485","800486"),
                 "phosphorus" to listOf("800495","800496"), "phos" to listOf("800495","800496"), "phosphate" to listOf("800495","800496"),
                 "mg" to listOf("800810","800815"), "magnesium" to listOf("800810","800815"), "منیزیم" to listOf("800810","800815"),
-                "iron" to listOf("800500"), "fe" to listOf("800500"), "tibc" to listOf("800505"), "uibc" to listOf("800505"),
-                "albumin" to listOf("800515"), "alp" to listOf("800540"), "alkalinephosphatase" to listOf("800540"),
+                "iron" to listOf("800500"), "fe" to listOf("800500"), "tibc" to listOf("800505"),
+                "albumin" to listOf("800515"), "totalprotein" to listOf("800520"), "protein" to listOf("800510","800520"), "tprot" to listOf("800520"),
+                "ldh" to listOf("800555","800556"), "ck" to listOf("800565"), "cpk" to listOf("800565"), "ckmb" to listOf("800570","800571"), "cpkmb" to listOf("800570","800571"),
+                "alp" to listOf("800540"), "alkalinephosphatase" to listOf("800540"),
                 "ast" to listOf("800530"), "sgot" to listOf("800530"), "alt" to listOf("800535"), "sgpt" to listOf("800535"), "ggt" to listOf("800605"),
                 "amylase" to listOf("800585","800586"), "lipase" to listOf("800590"),
-                "hba1c" to listOf("800800"), "a1c" to listOf("800800"), "glycatedhemoglobin" to listOf("800800"),
+                "hba1c" to listOf("800800"), "ferritin" to listOf("801170"), "فریتین" to listOf("801170"), "troponin" to listOf("801040","801045"), "tni" to listOf("801040","801045"), "tnt" to listOf("801040","801045"), "a1c" to listOf("800800"), "glycatedhemoglobin" to listOf("800800"),
                 // Thyroid and reproductive hormones: method-specific codes remain separate
                 "t3" to listOf("801400","801401"), "t4" to listOf("801405","801407"), "t3uptake" to listOf("801410","801411"),
                 "ft3" to listOf("801420","801421"), "freet3" to listOf("801420","801421"), "ft4" to listOf("801425","801427"), "freet4" to listOf("801425","801427"),
@@ -801,11 +806,14 @@ class MainActivity : Activity() {
                 "amh" to listOf("803510"), "psa" to listOf("801820","801825"), "freepsa" to listOf("801825"),
                 "betahcg" to listOf("801590","801591","801595"), "freebetahcg" to listOf("801620"), "hcgurine" to listOf("802870"),
                 // Coagulation, inflammation and immunology
+                "ddimer" to listOf("802330"), "d-dimer" to listOf("802330"), "دیمر" to listOf("802330"),
                 "pt" to listOf("802215"), "inr" to listOf("802215"), "ptinr" to listOf("802215"), "ptt" to listOf("802220"), "aptt" to listOf("802220"),
                 "crp" to listOf("802800","802805"), "hscrp" to listOf("803325"), "ana" to listOf("802880","802881"),
                 "antidsdna" to listOf("803505"), "dsdna" to listOf("803505"),
                 // Infectious disease; qualitative antibody and PCR are not conflated
-                "hbsag" to listOf("803205"), "hepatitisbsurfaceantigen" to listOf("803205"),
+                "hbsag" to listOf("803205"), "hepatitisbsurfaceantigen" to listOf("803205"), "antihbs" to listOf("803220"), "hbsab" to listOf("803220"),
+                "hbvpcr" to listOf("805084","805094"), "hbvviral load" to listOf("805084"), "hbvqualitativepcr" to listOf("805094"),
+                "hivpcr" to listOf("805100"), "hivviral load" to listOf("805081"), "hivp24" to listOf("803190"),
                 "hcv" to listOf("803255","805102"), "hcvab" to listOf("803255"), "hcvpcr" to listOf("805102"),
                 "hiv" to listOf("803186","803185"), "hivab" to listOf("803186"), "hivp24" to listOf("803185"),
                 // Urine and stool
