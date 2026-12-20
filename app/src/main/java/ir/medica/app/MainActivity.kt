@@ -19,7 +19,7 @@ import kotlin.math.roundToLong
 
 private data class Tariff(
     val code:String, val feature:String, val title:String, val description:String,
-    val professional:Double, val technical:Double
+    val professional:Double, val technical:Double, val total:Double, val anesthesia:Double
 ) {
     private fun rounded(v:Double)=v.roundToLong()
     private fun governmentCoefficients():Pair<Double,Double>{
@@ -157,7 +157,7 @@ class MainActivity : Activity() {
                 for(i in 0 until a.length()){
                     val o=a.getJSONObject(i)
                     loaded.add(Tariff(o.optString("code"),o.optString("feature"),o.optString("title"),o.optString("description"),
-                        o.optDouble("professional"),o.optDouble("technical")))
+                        o.optDouble("professional"),o.optDouble("technical"),o.optDouble("total"),o.optDouble("anesthesia")))
                 }
                 data.addAll(loaded)
                 loaded.forEach { t -> searchIndex[t.code]=normalizeSearch(listOf(t.code,t.title,t.description,t.feature).joinToString(" ")) }
@@ -516,7 +516,7 @@ class MainActivity : Activity() {
             note.addView(text(additiveNote,11.5f,ink).apply{setPadding(0,dp(4),0,0)})
             box.addView(note,lp(b=10))
         }
-        listOf("جزء حرفه‌ای" to fmt(t.professional),"جزء فنی" to fmt(t.technical)).forEach{pair->valueRow(box,pair.first,pair.second)}
+        listOf("ارزش کل نسبی" to fmt(t.total),"جزء حرفه‌ای" to fmt(t.professional),"جزء فنی" to fmt(t.technical),"ضریب بیهوشی" to fmt(t.anesthesia)).forEach{pair->valueRow(box,pair.first,pair.second)}
         content.addView(box,lp(b=12))
         val rates=card();rates.addView(text("مبالغ به تفکیک نوع مرکز (ریال)",14f,navy,true))
         facilityNames.forEachIndexed{idx,name->
