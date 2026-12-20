@@ -681,7 +681,7 @@ class MainActivity : Activity() {
         val countCard=card()
         val limbs=EditText(this).apply{
             hint="تعداد اندام / ناحیه";setSingleLine(true);inputType=android.text.InputType.TYPE_CLASS_NUMBER
-            textSize=14f;gravity=Gravity.RIGHT;setText("1");background=shape(Color.rgb(245,248,252),10);setPadding(dp(12),dp(10),dp(12),dp(10))
+            textSize=14f;gravity=Gravity.RIGHT;background=shape(Color.rgb(245,248,252),10);setPadding(dp(12),dp(10),dp(12),dp(10))
             textDirection=View.TEXT_DIRECTION_LTR;textAlignment=View.TEXT_ALIGNMENT_VIEW_END
         }
         val sessions=EditText(this).apply{
@@ -801,15 +801,15 @@ class MainActivity : Activity() {
                 base+=unitBase*q
             }
             val box=card()
-            box.addView(text("کد \${t.code}",11f,blue,true))
+            box.addView(text("کد ${t.code}",11f,blue,true))
             box.addView(text(t.title,12.5f,navy,true).apply{setPadding(0,dp(5),0,dp(6))})
-            box.addView(text("تعرفه واحد: \${fmt(unit)} ریال",10.5f,muted))
+            box.addView(text("تعرفه واحد: ${fmt(unit)} ریال",10.5f,muted))
             val controls=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
             controls.addView(button("−",false){if(line.quantity>1)line.quantity-- else physioBasket.remove(t.code);renderPhysioBasket()},lp(dp(44),dp(40)))
             controls.addView(text("تعداد: $q",12f,navy,true).apply{gravity=Gravity.CENTER},LinearLayout.LayoutParams(0,dp(40),1f))
             controls.addView(button("+",false){line.quantity++;renderPhysioBasket()},lp(dp(44),dp(40)))
             box.addView(controls,lp(b=6))
-            box.addView(text("جمع ردیف: \${fmt(amount)} ریال",11.5f,blue,true))
+            box.addView(text("جمع ردیف: ${fmt(amount)} ریال",11.5f,blue,true))
             parent.addView(box,lp(b=8))
         }
         val franchise=(total*physioFranchisePercent/100.0).roundToLong()
@@ -822,7 +822,7 @@ class MainActivity : Activity() {
         valueRow(summary,"درصد فرانشیز قرارداد",fmt(physioFranchisePercent)+"٪")
         valueRow(summary,"فرانشیز محاسبه‌شده",fmt(franchise)+" ریال")
         valueRow(summary,"مبنای کسر؛ عدد بزرگ‌تر",fmt(deduction)+" ریال")
-        valueRow(summary,"مانده پس از کسر",fmt((total-deduction).coerceAtLeast(0L))+" ریال")
+        valueRow(summary,"قابل پرداخت",fmt((total-deduction).coerceAtLeast(0L))+" ریال")
         parent.addView(summary,lp(b=10))
         parent.addView(button("پاک کردن فهرست",false){physioBasket.clear();renderPhysioBasket()})
     }
