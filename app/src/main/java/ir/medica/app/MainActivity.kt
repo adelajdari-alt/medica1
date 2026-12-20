@@ -39,7 +39,7 @@ private data class Tariff(
     fun government()=rounded(governmentRaw())
     // Supplementary-insurance calculations use 70% of the government tariff
     // as the basic-insurance share (per the workbook's calculation sheet).
-    fun baseShare()=rounded(governmentRaw()*0.70)
+    fun baseShare()=rounded((special()?.get(6)?.toDouble() ?: governmentRaw())*0.70)
     // The government worksheet lists code-specific patient franchise rates.
     private fun governmentCopayRatio():Double {
         val n=code.toIntOrNull()?:return 0.30
@@ -78,7 +78,18 @@ private data class Tariff(
             "970097" to longArrayOf(9500000,6992600,8696000,6188600,6632000,4124600,3582000),
             "970098" to longArrayOf(1306000,991420,1172000,857420,828000,513420,449400),
             "978000" to longArrayOf(2375000,1748150,2174000,1547150,1658000,1031150,895500),
-            "978005" to longArrayOf(416000,261020,416000,261020,416000,261020,221400)
+            "978005" to longArrayOf(416000,261020,416000,261020,416000,261020,221400),
+            "901620" to longArrayOf(925000,648500,925000,648500,925000,648500,395000),
+            "901625" to longArrayOf(3940000,3030700,3408000,2498700,1812000,902700,1299000),
+            "901645" to longArrayOf(4540000,3413000,4084000,2957000,2716000,1589000,1610000),
+            "901646" to longArrayOf(2920000,2238900,2540000,1858900,1400000,718900,973000),
+            "901660" to longArrayOf(10240000,7754300,9100000,6614300,5680000,3194300,3551000),
+            "901662" to longArrayOf(1665000,1167300,1665000,1167300,1665000,1167300,711000),
+            "901665" to longArrayOf(12790000,9733800,11270000,8213800,6710000,3653800,4366000),
+            "901670" to longArrayOf(15340000,11713300,13440000,9813300,7740000,4113300,5181000),
+            "901680" to longArrayOf(7690000,5774800,6930000,5014800,4650000,2734800,2736000),
+            "901685" to longArrayOf(8430000,6293600,7670000,5533600,5390000,3253600,3052000),
+            "901690" to longArrayOf(4770000,3535900,4390000,3155900,3250000,2015900,1763000)
         )
     }
 }
@@ -643,10 +654,10 @@ class MainActivity : Activity() {
 
     private fun physioCalculator(){
         current="calc";nav();content.removeAllViews()
-        section("محاسبه‌گر فیزیوتراپی","محاسبه چند خدمت در یک دوره درمان")
+        section("محاسبه‌گر فیزیوتراپی","خدمت روتین به‌صورت پیش‌فرض؛ خدمات جانبی به انتخاب کاربر")
         val note=card()
-        note.addView(text("مبنای محاسبه: خدمات سرپایی",12f,blue,true))
-        note.addView(text("این ابزار برای خدمات سرپایی و پاراکلینیکی طراحی شده است و خدمات فیزیوتراپی بستری را محاسبه نمی‌کند.",11f,muted).apply{setPadding(0,dp(5),0,0)})
+        note.addView(text("مبنای محاسبه: خدمات سرپایی و پاراکلینیکی",12f,blue,true))
+        note.addView(text("محاسبات سهم بیمه پایه و فرانشیز در این نرم‌افزار بر اساس ضوابط خدمات سرپایی و پاراکلینیکی انجام می‌شود. این محاسبات برای خدمات بستری قابل استفاده نیست و ضوابط اختصاصی بستری را پوشش نمی‌دهد.",11f,muted).apply{setPadding(0,dp(5),0,0)})
         content.addView(note,lp(b=12))
         content.addView(text("نوع مرکز درمانی",12f,muted,true).apply{setPadding(0,0,0,dp(5))})
         val spinner=Spinner(this).apply{
@@ -654,25 +665,52 @@ class MainActivity : Activity() {
             setSelection(facility)
             onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
                 override fun onNothingSelected(parent:AdapterView<*>?){}
-                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){facility=position;renderServiceBasket(physioBasket,physioContainer,"فیزیوتراپی")}
+                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){
+                    facility=position;renderServiceBasket(physioBasket,physioContainer,"فیزیوتراپی")
+                }
             }
         }
         content.addView(spinner,lp(b=12))
-        section("افزودن خدمت","تعداد واحد را بر اساس تعداد جلسه و ناحیه/اندام وارد کنید.")
-        val input=searchInput("کد یا نام خدمت فیزیوتراپی...")
+        val routine=data.firstOrNull{it.code=="901645"}
+        if(routine!=null && !physioBasket.containsKey("901645"))physioBasket["901645"]=BasketLine(routine,1)
+        section("فیزیوتراپی روتین","کد 901645؛ تعداد واحدها = تعداد اندام × تعداد جلسات")
+        val countCard=card()
+        val limbs=EditText(this).apply{
+            hint="تعداد اندام / ناحیه";setSingleLine(true);inputType=android.text.InputType.TYPE_CLASS_NUMBER
+            textSize=14f;gravity=Gravity.RIGHT;setText("1");background=shape(Color.rgb(245,248,252),10);setPadding(dp(12),dp(10),dp(12),dp(10))
+            textDirection=View.TEXT_DIRECTION_LTR;textAlignment=View.TEXT_ALIGNMENT_VIEW_END
+        }
+        val sessions=EditText(this).apply{
+            hint="تعداد جلسات";setSingleLine(true);inputType=android.text.InputType.TYPE_CLASS_NUMBER
+            textSize=14f;gravity=Gravity.RIGHT;setText("1");background=shape(Color.rgb(245,248,252),10);setPadding(dp(12),dp(10),dp(12),dp(10))
+            textDirection=View.TEXT_DIRECTION_LTR;textAlignment=View.TEXT_ALIGNMENT_VIEW_END
+        }
+        countCard.addView(text("تعداد اندام یا ناحیه",11f,muted,true));countCard.addView(limbs,lp(b=8))
+        countCard.addView(text("تعداد جلسات",11f,muted,true));countCard.addView(sessions,lp(b=10))
+        countCard.addView(button("اعمال تعداد جلسات روتین",true){
+            val limbCount=limbs.text.toString().toIntOrNull();val sessionCount=sessions.text.toString().toIntOrNull()
+            if(limbCount==null||sessionCount==null||limbCount<1||sessionCount<1||limbCount>20||sessionCount>200){
+                android.widget.Toast.makeText(this,"تعداد اندام و جلسات را بین ۱ تا ۲۰ و ۱ تا ۲۰۰ وارد کنید.",android.widget.Toast.LENGTH_SHORT).show()
+            }else if(routine!=null){
+                physioBasket["901645"]=BasketLine(routine,limbCount*sessionCount)
+                renderServiceBasket(physioBasket,physioContainer,"فیزیوتراپی")
+            }
+        })
+        content.addView(countCard,lp(b=12))
+        section("افزودن خدمات جانبی","لیزر کم‌توان، لیزر پرتوان و سایر خدمات مجاز را در صورت نیاز اضافه کنید.")
+        val input=searchInput("کد یا نام خدمت جانبی...")
         content.addView(input,lp(b=8))
-        val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        content.addView(results,lp(b=12))
-        val allowed=setOf("901620","901625","901645","901646","901660","901662","901665","901680","901685")
+        val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL};content.addView(results,lp(b=12))
+        val allowed=setOf("901620","901625","901645","901646","901660","901662","901665","901670","901680","901685","901690")
         fun render(q:String){
             results.removeAllViews()
-            val found=data.filter{it.code in allowed && (q.isBlank() || matches(it,q))}.take(20)
-            if(found.isEmpty())results.addView(empty("خدمتی پیدا نشد","کد یا عبارت دیگری را جستجو کنید."))
+            val found=data.filter{it.code in allowed&&it.code!="901645"&&(q.isBlank()||matches(it,q))}.take(20)
+            if(found.isEmpty()){if(q.isNotBlank())results.addView(empty("خدمتی پیدا نشد","کد یا عبارت دیگری را جستجو کنید."))}
             else found.forEach{t->
                 val box=card()
-                box.addView(text("کد ${t.code}",11f,blue,true))
+                box.addView(text("کد "+t.code,11f,blue,true))
                 box.addView(text(t.title,12.5f,navy,true).apply{setPadding(0,dp(5),0,dp(7))})
-                box.addView(text("تعرفه واحد: ${fmt(t.rate(facility))} ریال",11f,muted))
+                box.addView(text("تعرفه واحد: "+fmt(t.rate(facility))+" ریال",11f,muted))
                 box.addView(button("افزودن به محاسبه",true){addServiceLine(physioBasket,t);renderServiceBasket(physioBasket,physioContainer,"فیزیوتراپی")})
                 results.addView(box,lp(b=8))
             }
@@ -683,8 +721,7 @@ class MainActivity : Activity() {
             override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
             override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){
                 pending?.let{mainHandler.removeCallbacks(it)}
-                val q=s?.toString()?.trim().orEmpty()
-                val task=Runnable{render(q)}
+                val q=s?.toString()?.trim().orEmpty();val task=Runnable{render(q)}
                 pending=task;mainHandler.postDelayed(task,160)
             }
             override fun afterTextChanged(s:Editable?){}
@@ -721,14 +758,28 @@ class MainActivity : Activity() {
         content.addView(results,lp(b=12))
         fun labCandidates(raw:String):List<Tariff>{
             val q=normalizeSearch(raw).replace(" ","")
-            val aliases=when(q){
-                "cbc" -> listOf("802000")
-                "amh" -> listOf("803510")
-                "na","sodium" -> listOf("801082")
-                "ana" -> listOf("802880","802881")
-                "antidsdna","dsdna","anti-dsdna" -> listOf("802955","803505")
-                else -> emptyList()
-            }
+            val aliasMap=mapOf(
+                "cbc" to listOf("802000"),"hemogram" to listOf("802000"),"bloodcount" to listOf("802000"),
+                "fbs" to listOf("800400"),"glucose" to listOf("800400"),"bs" to listOf("800400"),
+                "2hpp" to listOf("800405"),"gtt" to listOf("800410"),
+                "bun" to listOf("800415"),"urea" to listOf("800415"),"creatinine" to listOf("800420"),"cr" to listOf("800420"),
+                "uricacid" to listOf("800425"),"tg" to listOf("800430"),"triglyceride" to listOf("800430"),
+                "chol" to listOf("800435"),"cholesterol" to listOf("800435"),"hdl" to listOf("800440"),"ldl" to listOf("800445"),
+                "na" to listOf("800460"),"sodium" to listOf("800460","800461"),"k" to listOf("800465"),"potassium" to listOf("800465","800466"),
+                "cl" to listOf("800470"),"chloride" to listOf("800470","800471"),"co2" to listOf("800475"),"hco3" to listOf("800475"),
+                "ca" to listOf("800485"),"calcium" to listOf("800485","800486"),"phosphorus" to listOf("800495","800496"),"phos" to listOf("800495"),
+                "iron" to listOf("800500"),"fe" to listOf("800500"),"albumin" to listOf("800515"),
+                "ast" to listOf("800530"),"sgot" to listOf("800530"),"alt" to listOf("800535"),"sgpt" to listOf("800535"),"ggt" to listOf("800605"),
+                "hba1c" to listOf("800800"),"a1c" to listOf("800800"),
+                "tsh" to listOf("801415","801417"),"fsh" to listOf("801440","801441"),"lh" to listOf("801445","801447"),
+                "testosterone" to listOf("801455","801460"),"psa" to listOf("801820","801825"),"freepsa" to listOf("801825"),
+                "pt" to listOf("802215"),"inr" to listOf("802215"),"ptinr" to listOf("802215"),"ptt" to listOf("802220"),"aptt" to listOf("802220"),
+                "crp" to listOf("802800","802805"),"hscrp" to listOf("803325"),"ana" to listOf("802880","802881"),
+                "antidsdna" to listOf("803505"),"dsdna" to listOf("803505"),"hbsag" to listOf("803205"),
+                "hcv" to listOf("803255","805102"),"hcvab" to listOf("803255"),"hiv" to listOf("803186","803185"),
+                "amh" to listOf("803510"),"urine" to listOf("800200"),"uaurine" to listOf("800200")
+            )
+            val aliases=aliasMap[q] ?: emptyList()
             if(aliases.isNotEmpty())return aliases.mapNotNull{c->data.firstOrNull{it.code==c}}
             return data.asSequence().filter{it.code.startsWith("8") && matches(it,raw)}.take(30).toList()
         }
@@ -750,7 +801,11 @@ class MainActivity : Activity() {
                     "802880","802881" -> box.addView(text(if(t.code=="802880")"روش ایمونوفلورسانس" else "روش الایزا",10.5f,muted).apply{setPadding(0,0,0,dp(7))})
                 }
                 box.addView(text("تعرفه واحد: ${fmt(t.rate(facility))} ریال",11f,muted))
-                box.addView(button("افزودن به فهرست محاسبه",true){addServiceLine(labBasket,t);renderServiceBasket(labBasket,labContainer,"آزمایشگاه")})
+                box.addView(button("افزودن به فهرست محاسبه",true){
+                    addServiceLine(labBasket,t)
+                    input.setText("")
+                    renderServiceBasket(labBasket,labContainer,"آزمایشگاه")
+                })
                 results.addView(box,lp(b=8))
             }
         }
@@ -804,8 +859,9 @@ class MainActivity : Activity() {
         summary.addView(text("خلاصه محاسبه",14f,navy,true))
         valueRow(summary,"نوع مرکز",facilityNames[facility])
         valueRow(summary,"جمع تعرفه $label",fmt(total)+" ریال")
-        valueRow(summary,if(facility==3)"سهم بیمه پایه" else "مبلغ قابل محاسبه تکمیلی",fmt(if(facility==3)base else supplement)+" ریال")
+        valueRow(summary,"سهم بیمه پایه",fmt(base)+" ریال")
         if(facility==3)valueRow(summary,"فرانشیز بیمار طبق کد",fmt(target.values.sumOf{it.tariff.governmentCopay()*it.quantity})+" ریال")
+        else valueRow(summary,"مبلغ قابل محاسبه تکمیلی",fmt(supplement)+" ریال")
         parent.addView(summary,lp(b=10))
         parent.addView(button("پاک کردن فهرست",false){target.clear();renderServiceBasket(target,parent,label)})
     }
