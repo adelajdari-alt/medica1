@@ -37,8 +37,8 @@ private data class Tariff(
         return professional*professionalRate+technical*technicalRate
     }
     fun government()=rounded(governmentRaw())
-    // Supplementary-insurance calculations use 70% of the government tariff
-    // as the basic-insurance share (per the workbook's calculation sheet).
+    // Laboratory basic-insurance share: 70% of the government tariff,
+    // explicitly confirmed by the user for Medica's independent calculation logic.
     fun baseShare()=if(special()!=null) governmentBaseShare() else rounded(governmentRaw()*0.70)
     // The government worksheet lists code-specific patient franchise rates.
     private fun governmentCopayRatio():Double {
