@@ -929,6 +929,23 @@ class MainActivity : Activity() {
                 "urineculture" to listOf("804000"), "uc" to listOf("804000"), "کشتادرار" to listOf("804000"), "کشتادرارواستریپ" to listOf("804000"), "bloodculture" to listOf("804010"), "کشتخون" to listOf("804010"), "throatculture" to listOf("804015"), "کشتحلق" to listOf("804015"), "woundculture" to listOf("804035","804183"), "کشتزخم" to listOf("804035","804183"), "vaginalculture" to listOf("804040"), "کشتواژن" to listOf("804040"), "fungalculture" to listOf("804095"), "کشتقارچ" to listOf("804095"), "fungalsmear" to listOf("804090"), "tbsmear" to listOf("804075"), "tbculture" to listOf("804080"), "ubt" to listOf("804165"), "تستتنفسیهلیکوباکتر" to listOf("804165"),
                 "stoolculture" to listOf("804005"), "fecalculture" to listOf("804005"), "stoolova" to listOf("804100"), "ovaandparasites" to listOf("804100"),
                 "fit" to listOf("804105"), "occultblood" to listOf("804105"), "hpyloriantigen" to listOf("803560")
+                "bilirubin" to listOf("800525"), "totalbilirubin" to listOf("800525"), "directbilirubin" to listOf("800525"), "بیلیروبین" to listOf("800525"),
+                "g6pd" to listOf("800580"), "favismtest" to listOf("800580"), "کمبودg6pd" to listOf("800580"),
+                "folate" to listOf("801125"), "folicacid" to listOf("801125"), "اسیدفولیک" to listOf("801125"), "فولات" to listOf("801125"),
+                "ammonia" to listOf("801010"), "آمونیاک" to listOf("801010"),
+                "myoglobin" to listOf("801025","801026"), "serummyoglobin" to listOf("801025"), "urinemoglobin" to listOf("801026"),
+                "homocysteine" to listOf("801050","801051"), "serumhomocysteine" to listOf("801050"), "urinehomocysteine" to listOf("801051"),
+                "pth" to listOf("801500"), "parathyroidhormone" to listOf("801500"), "هورمونپاراتیروئید" to listOf("801500"),
+                "lpa" to listOf("801205"), "lipoproteina" to listOf("801205"),
+                "ntprobnp" to listOf("803660"), "ntprobnP" to listOf("803660"),
+                "bloodgas" to listOf("801080","801082"), "abg" to listOf("801080","801082"), "گازخون" to listOf("801080","801082"),
+                "urineurea" to listOf("800416"), "urinecreatinine" to listOf("800421"), "urineuricacid" to listOf("800426"),
+                "ionizedcalcium" to listOf("800490"), "کلسیم‌یونیزه" to listOf("800490"),
+                "transferrin" to listOf("801145"), "transferrinsaturation" to listOf("801150"),
+                "hpyloristoolantigen" to listOf("803560"), "hpiloriantigen" to listOf("803560"),
+                "cdifficileantigen" to listOf("803635"), "clostridiumdifficile" to listOf("803635"),
+                "covidrapid" to listOf("805120"), "covid19rapid" to listOf("805120"), "کرونارپید" to listOf("805120"),
+                "hemoglobinelectrophoresis" to listOf("800705","800710"), "الکتروفورزهموگلوبین" to listOf("800705","800710"),
             )
     private fun labCalculator(){
         current="calc";nav();content.removeAllViews()
