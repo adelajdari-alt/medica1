@@ -60,6 +60,12 @@ required_queries = {
     "cbc": ["802000"],
     "amh": ["803510"],
     "antidsdna": ["803505"],
+    "g6pd": ["800580"],
+    "folicacid": ["801125"],
+    "pth": ["801500"],
+    "ntprobnp": ["803660"],
+    "bloodgas": ["801080", "801082"],
+    "covidrapid": ["805120"],
 }
 for query, expected in required_queries.items():
     actual = aliases.get(query)
