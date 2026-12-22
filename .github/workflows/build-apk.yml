@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/build-apk.yml'
       - 'app/**'
+      - 'tools/**'
       - 'build.gradle.kts'
 
 jobs:
@@ -15,6 +16,8 @@ jobs:
       ANDROID_HOME: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
+      - name: Validate laboratory aliases against tariff database
+        run: python3 tools/validate_lab_aliases.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
