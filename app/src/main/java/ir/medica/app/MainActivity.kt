@@ -332,7 +332,15 @@ class MainActivity : Activity() {
         }
         fun render(q:String){
             results.removeAllViews()
-            val found=data.asSequence().filter{inCategory(it)}.filter{q.isBlank() || matches(it,q)}.take(100).toList()
+            val normalizedQuery=normalizeSearch(q).replace(" ","")
+            // Common laboratory abbreviations must resolve in the category search too,
+            // not only inside the dedicated laboratory calculator.
+            val labAliasCodes=if(cat.mode=="prefix8") when(normalizedQuery){
+                "fbs","fastingbloodsugar","fastingglucose","قندناشتا","قندخونناشتا","گلوکزناشتا" -> listOf("800400")
+                else -> emptyList()
+            } else emptyList()
+            val found=if(labAliasCodes.isNotEmpty()) data.filter{it.code in labAliasCodes}
+                else data.asSequence().filter{inCategory(it)}.filter{q.isBlank() || matches(it,q)}.take(100).toList()
             count.text=if(q.isBlank()) "نمایش حداکثر ۱۰۰ خدمت مرتبط" else "${found.size} نتیجه"
             if(found.isEmpty())results.addView(empty("خدمتی پیدا نشد","عبارت دیگری را جستجو کنید یا از جستجوی همه خدمات استفاده کنید."))
             else found.forEach{tariffCard(results,it)}
