@@ -196,17 +196,18 @@ class MainActivity : Activity() {
     private fun shell(){
         root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setBackgroundColor(page)}
         setContentView(root)
-        val head=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setBackgroundColor(navy);setPadding(dp(18),dp(13),dp(18),dp(13))}
-        val brand=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        brand.addView(text("MEDICA",16f,Color.WHITE,true))
-        brand.addView(text("سامانه تخصصی تعرفه و ارزیابی درمان",10.5f,Color.rgb(190,211,228)))
-        head.addView(brand,LinearLayout.LayoutParams(0,-2,1f))
+        // Keep header order left-to-right so the exit control stays on the physical left in Persian RTL.
+        val head=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_LTR;gravity=Gravity.CENTER_VERTICAL;setBackgroundColor(navy);setPadding(dp(18),dp(13),dp(18),dp(13))}
         head.addView(TextView(this).apply{
-            text="⏻";textSize=25f;gravity=Gravity.CENTER;setTextColor(Color.WHITE)
+            text="خروج";textSize=13f;gravity=Gravity.CENTER;setTextColor(Color.WHITE);typeface=android.graphics.Typeface.DEFAULT_BOLD
             contentDescription="خروج از برنامه"
-            setPadding(dp(10),dp(6),dp(10),dp(6))
+            setPadding(dp(12),dp(8),dp(12),dp(8))
             setOnClickListener{confirmExit()}
-        },lp(dp(44),dp(44)))
+        },lp(dp(58),dp(44)))
+        val brand=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER}
+        brand.addView(text("MEDICA",16f,Color.WHITE,true).apply{gravity=Gravity.CENTER})
+        brand.addView(text("سامانه تخصصی تعرفه و ارزیابی درمان",10.5f,Color.rgb(190,211,228)).apply{gravity=Gravity.CENTER})
+        head.addView(brand,LinearLayout.LayoutParams(0,-2,1f))
         head.addView(ImageView(this).apply{setImageResource(R.drawable.ic_medica_logo);scaleType=ImageView.ScaleType.FIT_CENTER},lp(dp(48),dp(48)))
         root.addView(head)
         val scroll=ScrollView(this).apply{isFillViewport=true;clipToPadding=false}
