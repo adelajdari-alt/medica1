@@ -198,10 +198,11 @@ class MainActivity : Activity() {
         setContentView(root)
         // Keep header order left-to-right so the exit control stays on the physical left in Persian RTL.
         val head=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_LTR;gravity=Gravity.CENTER_VERTICAL;setBackgroundColor(navy);setPadding(dp(18),dp(13),dp(18),dp(13))}
-        head.addView(TextView(this).apply{
-            text="⏻";textSize=29f;gravity=Gravity.CENTER;setTextColor(Color.WHITE)
+        head.addView(ImageView(this).apply{
+            setImageResource(R.drawable.ic_exit_power)
             contentDescription="خروج از برنامه"
-            setPadding(dp(4),dp(4),dp(4),dp(4))
+            scaleType=ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(10),dp(10),dp(10),dp(10))
             setOnClickListener{confirmExit()}
         },lp(dp(48),dp(48)))
         val brand=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER}
