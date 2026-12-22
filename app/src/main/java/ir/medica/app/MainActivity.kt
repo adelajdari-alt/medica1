@@ -457,6 +457,14 @@ class MainActivity : Activity() {
     private fun matches(t:Tariff, query:String):Boolean {
         val q=normalizeSearch(query)
         if(q.isBlank()) return false
+        val labQuery=q.replace(" ","")
+        val exactLabCodes=labAliasMap[labQuery]
+        if(exactLabCodes?.contains(t.code)==true) return true
+        val latinOnly=labQuery.all { it in 'a'..'z' || it in '0'..'9' }
+        val minLabLength=if(latinOnly) 3 else 2
+        if(labQuery.length>=minLabLength && labAliasMap.any { (alias,codes) ->
+                alias.length>=minLabLength && (alias.startsWith(labQuery) || labQuery.startsWith(alias)) && t.code in codes
+            }) return true
         if(t.code in semanticCodes(query)) return true
         val marked=q.contains('+') || q.contains('#')
         val term=q.replace("+","").replace("#","").replace(" ","")
@@ -860,31 +868,7 @@ class MainActivity : Activity() {
         parent.addView(button("پاک کردن فهرست",false){physioBasket.clear();renderPhysioBasket()})
     }
 
-    private fun labCalculator(){
-        current="calc";nav();content.removeAllViews()
-        section("محاسبه‌گر آزمایشگاه","ورود چند کد یا اختصار و محاسبه یکجای تعرفه‌ها")
-        val note=card()
-        note.addView(text("جستجوی کد و اختصار",12f,blue,true))
-        note.addView(text("CBC، AMH و نام یا کد سایر آزمایش‌ها را وارد کنید. در موارد چندکدی، گزینه‌ها جداگانه نمایش داده می‌شوند تا خودتان انتخاب کنید.",11f,muted).apply{setPadding(0,dp(5),0,0)})
-        content.addView(note,lp(b=12))
-        content.addView(text("نوع مرکز درمانی",12f,muted,true).apply{setPadding(0,0,0,dp(5))})
-        val spinner=Spinner(this).apply{
-            adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,facilityNames)
-            setSelection(facility)
-            onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
-                override fun onNothingSelected(parent:AdapterView<*>?){}
-                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){facility=position;renderServiceBasket(labBasket,labContainer,"آزمایشگاه")}
-            }
-        }
-        content.addView(spinner,lp(b=12))
-        section("ورود کد یا اختصار آزمایش")
-        val input=searchInput("مثلاً CBC، AMH، Na یا Anti-dsDNA")
-        content.addView(input,lp(b=8))
-        val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        content.addView(results,lp(b=12))
-        fun labCandidates(raw:String):List<Tariff>{
-            val q=normalizeSearch(raw).replace(" ","")
-            val aliasMap=mapOf(
+    private val labAliasMap=mapOf(
                 // Hematology and routine panels
                 "cbc" to listOf("802000"), "hemogram" to listOf("802000"), "bloodcount" to listOf("802000"), "completebloodcount" to listOf("802000"), "شمارشکاملخون" to listOf("802000"), "cbcdiff" to listOf("802000"),
                 "آزمایشکاملخون" to listOf("802000"), "شمارشسلولهایخون" to listOf("802000"), "سلولهایخون" to listOf("802000"), "هموگرام" to listOf("802000"), "سیبیسی" to listOf("802000"),
@@ -946,13 +930,99 @@ class MainActivity : Activity() {
                 "stoolculture" to listOf("804005"), "fecalculture" to listOf("804005"), "stoolova" to listOf("804100"), "ovaandparasites" to listOf("804100"),
                 "fit" to listOf("804105"), "occultblood" to listOf("804105"), "hpyloriantigen" to listOf("803560")
             )
-            val exactAliases=aliasMap[q] ?: emptyList()
+    private fun labCalculator(){
+        current="calc";nav();content.removeAllViews()
+        section("محاسبه‌گر آزمایشگاه","ورود چند کد یا اختصار و محاسبه یکجای تعرفه‌ها")
+        val note=card()
+        note.addView(text("جستجوی کد و اختصار",12f,blue,true))
+        note.addView(text("CBC، AMH و نام یا کد سایر آزمایش‌ها را وارد کنید. در موارد چندکدی، گزینه‌ها جداگانه نمایش داده می‌شوند تا خودتان انتخاب کنید.",11f,muted).apply{setPadding(0,dp(5),0,0)})
+        content.addView(note,lp(b=12))
+        content.addView(text("نوع مرکز درمانی",12f,muted,true).apply{setPadding(0,0,0,dp(5))})
+        val spinner=Spinner(this).apply{
+            adapter=ArrayAdapter(this@MainActivity,android.R.layout.simple_spinner_dropdown_item,facilityNames)
+            setSelection(facility)
+            onItemSelectedListener=object:AdapterView.OnItemSelectedListener{
+                override fun onNothingSelected(parent:AdapterView<*>?){}
+                override fun onItemSelected(parent:AdapterView<*>?,view:View?,position:Int,id:Long){facility=position;renderServiceBasket(labBasket,labContainer,"آزمایشگاه")}
+            }
+        }
+        content.addView(spinner,lp(b=12))
+        section("ورود کد یا اختصار آزمایش")
+        val input=searchInput("مثلاً CBC، AMH، Na یا Anti-dsDNA")
+        content.addView(input,lp(b=8))
+        val results=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+        content.addView(results,lp(b=12))
+        fun labCandidates(raw:String):List<Tariff>{
+            val q=normalizeSearch(raw).replace(" ","")
+
+                // Hematology and routine panels
+                "cbc" to listOf("802000"), "hemogram" to listOf("802000"), "bloodcount" to listOf("802000"), "completebloodcount" to listOf("802000"), "شمارشکاملخون" to listOf("802000"), "cbcdiff" to listOf("802000"),
+                "آزمایشکاملخون" to listOf("802000"), "شمارشسلولهایخون" to listOf("802000"), "سلولهایخون" to listOf("802000"), "هموگرام" to listOf("802000"), "سیبیسی" to listOf("802000"),
+                "fbs" to listOf("800400"), "fastingbloodsugar" to listOf("800400"), "fastingglucose" to listOf("800400"), "glucose" to listOf("800400"), "bs" to listOf("800400"), "قندخون" to listOf("800400"), "قندناشتا" to listOf("800400"), "قندخونناشتا" to listOf("800400"), "گلوکزناشتا" to listOf("800400"),
+                "esr" to listOf("802030"), "sedrate" to listOf("802030"), "سدیمانتاسیون" to listOf("802030"),
+                "retic" to listOf("802020"), "reticulocyte" to listOf("802020"), "reticulocytes" to listOf("802020"), "رتیکولوسیت" to listOf("802020"),
+                "platelet" to listOf("802025"), "plt" to listOf("802025"), "پلاکت" to listOf("802025"),
+                "2hpp" to listOf("800405"), "pp2" to listOf("800405"), "gtt" to listOf("800410"), "ogtt" to listOf("800410"),
+                "bun" to listOf("800415"), "urea" to listOf("800415"), "اوره" to listOf("800415"),
+                "creatinine" to listOf("800420"), "creat" to listOf("800420"),  "کراتینین" to listOf("800420"),
+                "uricacid" to listOf("800425"),  "اسیداوریک" to listOf("800425"),
+                // Lipid profile
+                "tg" to listOf("800430"), "triglyceride" to listOf("800430"), "triglycerides" to listOf("800430"),
+                "chol" to listOf("800435"), "cholesterol" to listOf("800435"), "tc" to listOf("800435"),
+                "hdl" to listOf("800440"), "hdlcholesterol" to listOf("800440"), "ldl" to listOf("800445"), "ldlcholesterol" to listOf("800445"),
+                // Electrolytes and minerals: serum and urine are kept as separate selectable codes
+                "na" to listOf("800460","800461"), "sodium" to listOf("800460","800461"), "serumsodium" to listOf("800460"), "urinesodium" to listOf("800461"), "سدیم" to listOf("800460","800461"),
+                "k" to listOf("800465","800466"), "potassium" to listOf("800465","800466"), "serumpotassium" to listOf("800465"), "urinepotassium" to listOf("800466"), "پتاسیم" to listOf("800465","800466"),
+                "cl" to listOf("800470","800471"), "chloride" to listOf("800470","800471"), "serumchloride" to listOf("800470"), "urinechloride" to listOf("800471"), "کلر" to listOf("800470","800471"),
+                "co2" to listOf("800475"), "hco3" to listOf("800475"), "bicarbonate" to listOf("800475"),
+                "ca" to listOf("800485","800486"), "calcium" to listOf("800485","800486"), "serumcalcium" to listOf("800485"), "urinecalcium" to listOf("800486"), "کلسیم" to listOf("800485","800486"),
+                "phosphorus" to listOf("800495","800496"), "phos" to listOf("800495","800496"), "phosphate" to listOf("800495","800496"), "serumphosphorus" to listOf("800495"), "urinephosphorus" to listOf("800496"),
+                "mg" to listOf("800810","800815"), "magnesium" to listOf("800810","800815"), "serummagnesium" to listOf("800810"), "ionizedmagnesium" to listOf("800815"), "منیزیم" to listOf("800810","800815"), "منیزیمسرم" to listOf("800810"), "منیزیمیونیزه" to listOf("800815"),
+                "iron" to listOf("800500"), "fe" to listOf("800500"), "tibc" to listOf("800505"),
+                "albumin" to listOf("800515"), "totalprotein" to listOf("800520"), "protein" to listOf("800510","800520"), "tprot" to listOf("800520"),
+                "ldh" to listOf("800555","800556"), "serumldh" to listOf("800555"), "ldhserum" to listOf("800555"), "bodyfluidldh" to listOf("800556"), "ldhbodyfluid" to listOf("800556"), "ck" to listOf("800565"), "cpk" to listOf("800565"), "ckmb" to listOf("800570","800571"), "cpkmb" to listOf("800570","800571"),
+                "alp" to listOf("800540"), "alkalinephosphatase" to listOf("800540"),
+                "ast" to listOf("800530"), "sgot" to listOf("800530"), "alt" to listOf("800535"), "sgpt" to listOf("800535"), "ggt" to listOf("800605"),
+                "amylase" to listOf("800585","800586"), "serumamylase" to listOf("800585"), "urineamylase" to listOf("800586"), "amylaseurine" to listOf("800586"), "lipase" to listOf("800590"),
+                "hba1c" to listOf("800800"), "ferritin" to listOf("801170"), "فریتین" to listOf("801170"), "troponin" to listOf("801040","801045"), "tni" to listOf("801040","801045"), "tnt" to listOf("801040","801045"), "a1c" to listOf("800800"), "glycatedhemoglobin" to listOf("800800"),
+                // Thyroid and reproductive hormones: method-specific codes remain separate
+                "t3" to listOf("801400","801401"), "t4" to listOf("801405","801407"), "t3uptake" to listOf("801410","801411"),
+                "ft3" to listOf("801420","801421"), "freet3" to listOf("801420","801421"), "ft4" to listOf("801425","801427"), "freet4" to listOf("801425","801427"),
+                "tsh" to listOf("801415","801417"), "trh" to listOf("801430"),
+                "fsh" to listOf("801440","801441"), "lh" to listOf("801445","801446","801447"), "lhserum" to listOf("801445","801447"), "lhurine" to listOf("801446"),
+                "prolactin" to listOf("801450","801451"), "پرولاکتین" to listOf("801450","801451"),
+                "testosterone" to listOf("801455"), "freetestosterone" to listOf("801460"),
+                "dheas" to listOf("801465"), "dhea" to listOf("801470"), "progesterone" to listOf("801475"), "17ohprogesterone" to listOf("801480"),
+                "estradiol" to listOf("801485"), "e2" to listOf("801485","801456"), "e2serum" to listOf("801485"), "e2urine" to listOf("801456"), "estradiolserum" to listOf("801485"), "estradiolurine" to listOf("801456"),
+                "vitamind" to listOf("801510"), "25ohd" to listOf("801510"), "25hydroxyvitamind" to listOf("801510"),
+                "b12" to listOf("801130"), "vitaminb12" to listOf("801130"), "vitaminc" to listOf("801110"),
+                "cortisol" to listOf("801550","801551"), "serumcortisol" to listOf("801550"), "urinecortisol" to listOf("801551"), "cortisolurine" to listOf("801551"), "acth" to listOf("801545"), "hgh" to listOf("801555"),
+                "amh" to listOf("803510"), "psa" to listOf("801820","801825"), "freepsa" to listOf("801825"),
+                "betahcg" to listOf("801590","801591","801595"), "freebetahcg" to listOf("801620"), "hcgurine" to listOf("802870"),
+                // Coagulation, inflammation and immunology
+                "ddimer" to listOf("802330"), "d-dimer" to listOf("802330"), "دیمر" to listOf("802330"),
+                "pt" to listOf("802215"), "inr" to listOf("802215"), "ptinr" to listOf("802215"), "ptt" to listOf("802220"), "aptt" to listOf("802220"),
+                "crp" to listOf("802800","802805"), "hscrp" to listOf("803325"), "ana" to listOf("802880","802881"),
+                "antidsdna" to listOf("803505"), "dsdna" to listOf("803505"),
+                // Infectious disease; qualitative antibody and PCR are not conflated
+                "hbsag" to listOf("803205"), "hepatitisbsurfaceantigen" to listOf("803205"), "antihbs" to listOf("803220"), "hbsab" to listOf("803220"),
+                "hbvpcr" to listOf("805084","805094"), "hbvviralload" to listOf("805084"), "hbvqualitativepcr" to listOf("805094"),
+                "hivpcr" to listOf("805100"), "hivviralload" to listOf("805081"), "hivp24antigen" to listOf("803190"), "hivp24" to listOf("803190"), "hivp24ag" to listOf("803190"), "p24" to listOf("803190"), "hivcombo" to listOf("803185"), "hiv1and2antigenantibody" to listOf("803185"),
+                "hcv" to listOf("803255","805102","805082"), "hcvab" to listOf("803255"), "hcvpcr" to listOf("805102"), "hcvviralload" to listOf("805082"),
+                "hiv" to listOf("803186","803185","803190"), "hivab" to listOf("803186"), "hivantibody" to listOf("803186"), "hivantigenantibody" to listOf("803185"),
+                // Urine and stool
+                "urine" to listOf("800200"), "urinalysis" to listOf("800200"), "uaurine" to listOf("800200"), "آزمایشادرار" to listOf("800200"), "آزمایشکاملادرار" to listOf("800200"), "آنالیزادرار" to listOf("800200"), "تجزیهادرار" to listOf("800200"), "ادرارکامل" to listOf("800200"),
+                "urineculture" to listOf("804000"), "uc" to listOf("804000"), "کشتادرار" to listOf("804000"), "کشتادرارواستریپ" to listOf("804000"), "bloodculture" to listOf("804010"), "کشتخون" to listOf("804010"), "throatculture" to listOf("804015"), "کشتحلق" to listOf("804015"), "woundculture" to listOf("804035","804183"), "کشتزخم" to listOf("804035","804183"), "vaginalculture" to listOf("804040"), "کشتواژن" to listOf("804040"), "fungalculture" to listOf("804095"), "کشتقارچ" to listOf("804095"), "fungalsmear" to listOf("804090"), "tbsmear" to listOf("804075"), "tbculture" to listOf("804080"), "ubt" to listOf("804165"), "تستتنفسیهلیکوباکتر" to listOf("804165"),
+                "stoolculture" to listOf("804005"), "fecalculture" to listOf("804005"), "stoolova" to listOf("804100"), "ovaandparasites" to listOf("804100"),
+                "fit" to listOf("804105"), "occultblood" to listOf("804105"), "hpyloriantigen" to listOf("803560")
+            )
+            val exactAliases=labAliasMap[q] ?: emptyList()
             if(exactAliases.isNotEmpty())return exactAliases.distinct().mapNotNull{c->data.firstOrNull{it.code==c}}
             // Match partial abbreviations and Persian clinical phrases as well as exact aliases.
             // Avoid one- and two-character Latin fragments such as "a", "k" or "na".
             val latinOnly=q.all { it in 'a'..'z' || it in '0'..'9' }
             val minLength=if(latinOnly) 3 else 2
-            val aliasCodes=if(q.length>=minLength) aliasMap.entries
+            val aliasCodes=if(q.length>=minLength) labAliasMap.entries
                 .filter { (alias,_) -> alias.length>=minLength && (alias.startsWith(q) || q.startsWith(alias)) }
                 .sortedByDescending { it.key.length }
                 .flatMap { it.value }.distinct() else emptyList()
