@@ -897,7 +897,7 @@ class MainActivity : Activity() {
                 "co2" to listOf("800475"), "hco3" to listOf("800475"), "bicarbonate" to listOf("800475"),
                 "ca" to listOf("800485","800486"), "calcium" to listOf("800485","800486"), "کلسیم" to listOf("800485","800486"),
                 "phosphorus" to listOf("800495","800496"), "phos" to listOf("800495","800496"), "phosphate" to listOf("800495","800496"),
-                "mg" to listOf("800810","800815"), "magnesium" to listOf("800810","800815"), "منیزیم" to listOf("800810","800815"),
+                "mg" to listOf("800810","800815"), "magnesium" to listOf("800810","800815"), "serummagnesium" to listOf("800810"), "ionizedmagnesium" to listOf("800815"), "منیزیم" to listOf("800810","800815"), "منیزیمسرم" to listOf("800810"), "منیزیمیونیزه" to listOf("800815"),
                 "iron" to listOf("800500"), "fe" to listOf("800500"), "tibc" to listOf("800505"),
                 "albumin" to listOf("800515"), "totalprotein" to listOf("800520"), "protein" to listOf("800510","800520"), "tprot" to listOf("800520"),
                 "ldh" to listOf("800555","800556"), "ck" to listOf("800565"), "cpk" to listOf("800565"), "ckmb" to listOf("800570","800571"), "cpkmb" to listOf("800570","800571"),
@@ -927,9 +927,9 @@ class MainActivity : Activity() {
                 // Infectious disease; qualitative antibody and PCR are not conflated
                 "hbsag" to listOf("803205"), "hepatitisbsurfaceantigen" to listOf("803205"), "antihbs" to listOf("803220"), "hbsab" to listOf("803220"),
                 "hbvpcr" to listOf("805084","805094"), "hbvviralload" to listOf("805084"), "hbvqualitativepcr" to listOf("805094"),
-                "hivpcr" to listOf("805100"), "hivviralload" to listOf("805081"), "hivp24" to listOf("803190"),
+                "hivpcr" to listOf("805100"), "hivviralload" to listOf("805081"), "hivp24antigen" to listOf("803190"), "hivp24" to listOf("803190","803185"), "hivcombo" to listOf("803185"), "hiv1and2antigenantibody" to listOf("803185"),
                 "hcv" to listOf("803255","805102","805082"), "hcvab" to listOf("803255"), "hcvpcr" to listOf("805102"), "hcvviralload" to listOf("805082"),
-                "hiv" to listOf("803186","803185"), "hivab" to listOf("803186"), "hivp24" to listOf("803185"),
+                "hiv" to listOf("803186","803185"), "hivab" to listOf("803186"), "hivantibody" to listOf("803186"), "hivantigenantibody" to listOf("803185"),
                 // Urine and stool
                 "urine" to listOf("800200"), "urinalysis" to listOf("800200"), "uaurine" to listOf("800200"), "آزمایشادرار" to listOf("800200"), "آزمایشکاملادرار" to listOf("800200"), "آنالیزادرار" to listOf("800200"), "تجزیهادرار" to listOf("800200"), "ادرارکامل" to listOf("800200"),
                 "urineculture" to listOf("804000"), "uc" to listOf("804000"), "کشتادرار" to listOf("804000"), "کشتادرارواستریپ" to listOf("804000"), "bloodculture" to listOf("804010"), "کشتخون" to listOf("804010"), "throatculture" to listOf("804015"), "کشتحلق" to listOf("804015"), "woundculture" to listOf("804035","804183"), "کشتزخم" to listOf("804035","804183"), "vaginalculture" to listOf("804040"), "کشتواژن" to listOf("804040"), "fungalculture" to listOf("804095"), "کشتقارچ" to listOf("804095"), "fungalsmear" to listOf("804090"), "tbsmear" to listOf("804075"), "tbculture" to listOf("804080"), "ubt" to listOf("804165"), "تستتنفسیهلیکوباکتر" to listOf("804165"),
