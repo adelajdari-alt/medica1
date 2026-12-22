@@ -11,7 +11,7 @@ TARIFFS = ROOT / "app/src/main/assets/tariffs_1405.json"
 
 source = KOTLIN.read_text(encoding="utf-8")
 match = re.search(
-    r"val\s+aliasMap\s*=\s*mapOf\((.*?)\n\s*\)\s*\n\s*val\s+exactAliases",
+    r"private\s+val\s+labAliasMap\s*=\s*mapOf\((.*?)\n\s*\)",
     source,
     flags=re.DOTALL,
 )
@@ -51,8 +51,24 @@ missing = sorted(targets - database_codes)
 for code in missing:
     errors.append(f"alias target code does not exist in tariffs_1405.json: {code}")
 
+# Critical search regressions: these must work in the general search and lab calculator.
+required_queries = {
+    "fbs": ["800400"],
+    "fastingbloodsugar": ["800400"],
+    "قندناشتا": ["800400"],
+    "قندخونناشتا": ["800400"],
+    "cbc": ["802000"],
+    "amh": ["803510"],
+    "antidsdna": ["803505"],
+}
+for query, expected in required_queries.items():
+    actual = aliases.get(query)
+    if actual != expected:
+        errors.append(f"search regression for {query}: expected {expected}, got {actual}")
+
 print(f"Laboratory aliases checked: {len(aliases)}")
 print(f"Distinct target codes checked: {len(targets)}")
+print(f"Required search regressions checked: {len(required_queries)}")
 print(f"Tariff records available: {len(database_codes)}")
 
 if errors:
@@ -61,4 +77,4 @@ if errors:
         print(f" - {error}")
     sys.exit(1)
 
-print("PASS: every alias has a six-digit laboratory target present in the 1405 tariff database.")
+print("PASS: alias targets exist in the 1405 database and required search regressions are mapped.")
