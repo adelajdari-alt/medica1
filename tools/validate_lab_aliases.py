@@ -10,6 +10,15 @@ KOTLIN = ROOT / "app/src/main/java/ir/medica/app/MainActivity.kt"
 TARIFFS = ROOT / "app/src/main/assets/tariffs_1405.json"
 
 source = KOTLIN.read_text(encoding="utf-8")
+
+# Both search surfaces must share one canonical alias map and resolver.
+if source.count("private val labAliasMap=mapOf(") != 1:
+    sys.exit("ERROR: Expected exactly one canonical labAliasMap")
+if "resolveLabAliasCodes(normalizedQuery)" not in source:
+    sys.exit("ERROR: General laboratory category search is not using the shared resolver")
+if "val aliasCodes=resolveLabAliasCodes(q)" not in source:
+    sys.exit("ERROR: Laboratory calculator is not using the shared resolver")
+
 match = re.search(
     r"private\s+val\s+labAliasMap\s*=\s*mapOf\((.*?)\n\s*\)",
     source,
