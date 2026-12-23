@@ -127,6 +127,16 @@ class MainActivity : Activity() {
     private fun fmt(v:Long)=NumberFormat.getNumberInstance(Locale.US).format(v)
     private fun fmt(v:Double)=NumberFormat.getNumberInstance(Locale.US).format(v)
     private fun num(v:String):Double?=v.replace("۰","0").replace("۱","1").replace("۲","2").replace("۳","3").replace("۴","4").replace("۵","5").replace("۶","6").replace("۷","7").replace("۸","8").replace("۹","9").replace(",","").trim().toDoubleOrNull()
+    // The 1405 source stores some anesthesia coefficients as text, e.g. «ارزش تام 12 واحد».
+    // Extract the numeric coefficient for display while keeping it out of tariff totals.
+    private fun parseAnesthesia(value:Any?):Double=when(value){
+        is Number -> value.toDouble()
+        is String -> Regex("[0-9۰-۹]+(?:[.,][0-9۰-۹]+)?").find(value)?.value
+            ?.replace("۰","0")?.replace("۱","1")?.replace("۲","2")?.replace("۳","3")
+            ?.replace("۴","4")?.replace("۵","5")?.replace("۶","6")?.replace("۷","7")
+            ?.replace("۸","8")?.replace("۹","9")?.replace(",",".")?.toDoubleOrNull() ?: 0.0
+        else -> 0.0
+    }
     private fun shape(color:Int,r:Int=18)=GradientDrawable().apply{setColor(color);cornerRadius=dp(r).toFloat()}
     private fun blend(a:Int,b:Int)=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(a,b)).apply{cornerRadius=dp(22).toFloat()}
     private fun text(s:String,size:Float=14f,color:Int=ink,bold:Boolean=false)=TextView(this).apply{
@@ -158,7 +168,7 @@ class MainActivity : Activity() {
                 for(i in 0 until a.length()){
                     val o=a.getJSONObject(i)
                     loaded.add(Tariff(o.optString("code"),o.optString("feature"),o.optString("title"),o.optString("description"),
-                        o.optDouble("professional"),o.optDouble("technical"),o.optDouble("total"),o.optDouble("anesthesia")))
+                        o.optDouble("professional"),o.optDouble("technical"),o.optDouble("total"),parseAnesthesia(o.opt("anesthesia"))))
                 }
                 data.addAll(loaded)
                 loaded.forEach { t -> searchIndex[t.code]=normalizeSearch(listOf(t.code,t.title,t.description,t.feature).joinToString(" ")) }
