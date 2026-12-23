@@ -338,7 +338,15 @@ class MainActivity : Activity() {
             // Common laboratory abbreviations must resolve in the category search too,
             // not only inside the dedicated laboratory calculator.
             val labAliasCodes=if(cat.mode=="prefix8") resolveLabAliasCodes(normalizedQuery) else emptyList()
-            val found=if(labAliasCodes.isNotEmpty()) data.filter{it.code in labAliasCodes}
+            val clinicalAliasCodes=resolveClinicalAliasCodes(normalizedQuery).filter { code ->
+                val item=data.firstOrNull{it.code==code}
+                item!=null && (inCategory(item) || (cat.title=="زنان و زایمان" && code in gynecologyAliasCodes))
+            }
+            val scopedAliasCodes=(labAliasCodes+clinicalAliasCodes).distinct().filter { code ->
+                val item=data.firstOrNull{it.code==code}
+                (item!=null && inCategory(item)) || (cat.title=="زنان و زایمان" && code in gynecologyAliasCodes)
+            }
+            val found=if(scopedAliasCodes.isNotEmpty()) data.filter{it.code in scopedAliasCodes}
                 else data.asSequence().filter{inCategory(it)}.filter{q.isBlank() || matches(it,q)}.take(100).toList()
             count.text=if(q.isBlank()) "نمایش حداکثر ۱۰۰ خدمت مرتبط" else "${found.size} نتیجه"
             if(found.isEmpty())results.addView(empty("خدمتی پیدا نشد","عبارت دیگری را جستجو کنید یا از جستجوی همه خدمات استفاده کنید."))
@@ -455,6 +463,7 @@ class MainActivity : Activity() {
         val q=normalizeSearch(query)
         if(q.isBlank()) return false
         val labQuery=q.replace(" ","")
+        if(t.code in resolveClinicalAliasCodes(labQuery)) return true
         val exactLabCodes=labAliasMap[labQuery]
         if(exactLabCodes?.contains(t.code)==true) return true
         val latinOnly=labQuery.all { it in 'a'..'z' || it in '0'..'9' }
@@ -944,6 +953,26 @@ class MainActivity : Activity() {
                 "covidrapid" to listOf("805120"), "covid19rapid" to listOf("805120"), "کرونارپید" to listOf("805120"),
                 "hemoglobinelectrophoresis" to listOf("800705","800710"), "الکتروفورزهموگلوبین" to listOf("800705","800710"),
             )
+
+    // Verified clinical abbreviations outside the laboratory domain.
+    private val clinicalAliasMap=mapOf(
+        "d&c" to listOf("501795","501785","502190","502195","502210","502218"),
+        "dc" to listOf("501795","501785","502190","502195","502210","502218"),
+        "dilatationandcurettage" to listOf("501795","501785","502190","502195","502210","502218"),
+        "dilationandcurettage" to listOf("501795","501785","502190","502195","502210","502218"),
+        "dilatationcurettage" to listOf("501795","501785","502190","502195","502210","502218"),
+        "dilationcurettage" to listOf("501795","501785","502190","502195","502210","502218"),
+        "دیلاتاسیونکورتاژ" to listOf("501795","501785","502190","502195","502210","502218"),
+        "اتساعوکورتاژ" to listOf("501795","501785","502190","502195","502210","502218")
+    )
+    private val gynecologyAliasCodes=setOf("501795","501785","502190","502195","502210","502218")
+
+    private fun resolveClinicalAliasCodes(raw:String):List<String>{
+        val q=normalizeSearch(raw).replace(" ","")
+        if(q.isBlank())return emptyList()
+        clinicalAliasMap[q]?.let{return it.distinct()}
+        return emptyList()
+    }
 
     private fun resolveLabAliasCodes(raw:String):List<String>{
         val q=normalizeSearch(raw).replace(" ","")
