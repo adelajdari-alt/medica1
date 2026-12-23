@@ -908,8 +908,8 @@ class MainActivity : Activity() {
                 "vitamind" to listOf("801510"), "25ohd" to listOf("801510"), "25hydroxyvitamind" to listOf("801510"),
                 "b12" to listOf("801130"), "vitaminb12" to listOf("801130"), "vitaminc" to listOf("801110"),
                 "cortisol" to listOf("801550","801551"), "serumcortisol" to listOf("801550"), "urinecortisol" to listOf("801551"), "cortisolurine" to listOf("801551"), "acth" to listOf("801545"), "hgh" to listOf("801555"),
-                "amh" to listOf("803510"), "psa" to listOf("801820","801825"), "freepsa" to listOf("801825"),
-                "betahcg" to listOf("801590","801591","801595"), "freebetahcg" to listOf("801620"), "hcgurine" to listOf("802870"),
+                "amh" to listOf("803510"), "psa" to listOf("801820"), "freepsa" to listOf("801825"),
+                "betahcg" to listOf("801590","801591"), "freebetahcg" to listOf("801620"), "hcgurine" to listOf("802870"),
                 // Coagulation, inflammation and immunology
                 "ddimer" to listOf("802330"), "d-dimer" to listOf("802330"), "دیمر" to listOf("802330"),
                 "pt" to listOf("802215"), "inr" to listOf("802215"), "ptinr" to listOf("802215"), "ptt" to listOf("802220"), "aptt" to listOf("802220"),
