@@ -27,4 +27,4 @@
 پروژه با JDK 17، Android SDK 35 و Gradle 8.9 ساخته می‌شود. فایل APK آزمایشی از GitHub Actions تولید می‌شود.
 
 
-Release signing: Medica 1.2.2 uses the permanent release keystore configured in GitHub Actions.
+Release signing: Medica 1.2.3 uses the permanent release keystore configured in GitHub Actions.
