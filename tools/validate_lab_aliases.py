@@ -87,7 +87,7 @@ for query, expected in required_queries.items():
 
 # Non-laboratory clinical aliases must resolve only to existing gynecology tariff codes.
 clinical_match = re.search(
-    r"private\\s+val\\s+clinicalAliasMap\\s*=\\s*mapOf\\((.*?)\\n\\s*\\)",
+    r"private\s+val\s+clinicalAliasMap\s*=\s*mapOf\((.*?)\n\s*\)",
     source,
     flags=re.DOTALL,
 )
@@ -95,8 +95,8 @@ if not clinical_match:
     errors.append("missing clinicalAliasMap")
 else:
     clinical_entries = dict(
-        (alias, re.findall(r'"(\\d{6})"', raw_codes))
-        for alias, raw_codes in re.findall(r'"([^"]+)"\\s+to\\s+listOf\\(([^)]*)\\)', clinical_match.group(1))
+        (alias, re.findall(r'"(\d{6})"', raw_codes))
+        for alias, raw_codes in re.findall(r'"([^"]+)"\s+to\s+listOf\(([^)]*)\)', clinical_match.group(1))
     )
     expected_dc = ["501795", "501785", "502190", "502195", "502210", "502218"]
     for alias in ("d&c", "dc", "dilatationandcurettage", "dilationandcurettage", "دیلاتاسیونکورتاژ", "اتساعوکورتاژ"):
