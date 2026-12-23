@@ -75,6 +75,10 @@ required_queries = {
     "ntprobnp": ["803660"],
     "bloodgas": ["801080", "801082"],
     "covidrapid": ["805120"],
+    "psa": ["801820"],
+    "freepsa": ["801825"],
+    "betahcg": ["801590", "801591"],
+    "freebetahcg": ["801620"],
 }
 for query, expected in required_queries.items():
     actual = aliases.get(query)
