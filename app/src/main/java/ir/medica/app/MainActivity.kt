@@ -396,7 +396,7 @@ class MainActivity : Activity() {
         section("درباره Medica","سامانه تخصصی جستجو و محاسبه تعرفه خدمات درمانی")
         val box=card()
         box.addView(text("MEDICA",22f,navy,true))
-        box.addView(text("نسخه ۱.۲.۰",12f,blue,true).apply{setPadding(0,dp(5),0,dp(10))})
+        box.addView(text("نسخه ۱.۲.۳",12f,blue,true).apply{setPadding(0,dp(5),0,dp(10))})
         box.addView(text("Medica با هدف دسترسی سریع، دقیق و آفلاین به اطلاعات تعرفه‌های درمانی و محاسبه مبالغ خدمات طراحی شده است.",13f,ink))
         box.addView(text("مالک و صاحب امتیاز",12f,muted,true).apply{setPadding(0,dp(18),0,dp(4))})
         box.addView(text("عادل اژدری",15f,navy,true))
