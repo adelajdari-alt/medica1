@@ -85,6 +85,35 @@ for query, expected in required_queries.items():
     if actual != expected:
         errors.append(f"search regression for {query}: expected {expected}, got {actual}")
 
+# Non-laboratory clinical aliases must resolve only to existing gynecology tariff codes.
+clinical_match = re.search(
+    r"private\\s+val\\s+clinicalAliasMap\\s*=\\s*mapOf\\((.*?)\\n\\s*\\)",
+    source,
+    flags=re.DOTALL,
+)
+if not clinical_match:
+    errors.append("missing clinicalAliasMap")
+else:
+    clinical_entries = dict(
+        (alias, re.findall(r'"(\\d{6})"', raw_codes))
+        for alias, raw_codes in re.findall(r'"([^"]+)"\\s+to\\s+listOf\\(([^)]*)\\)', clinical_match.group(1))
+    )
+    expected_dc = ["501795", "501785", "502190", "502195", "502210", "502218"]
+    for alias in ("d&c", "dc", "dilatationandcurettage", "dilationandcurettage", "دیلاتاسیونکورتاژ", "اتساعوکورتاژ"):
+        if clinical_entries.get(alias) != expected_dc:
+            errors.append(f"D&C alias regression for {alias}: expected {expected_dc}, got {clinical_entries.get(alias)}")
+    for alias, codes in clinical_entries.items():
+        if not codes:
+            errors.append(f"clinical alias has no target code: {alias}")
+        for code in codes:
+            if code not in database_codes:
+                errors.append(f"clinical alias target code does not exist: {alias} -> {code}")
+            if not code.startswith(("501", "502")):
+                errors.append(f"non-gynecology code mapped from clinical alias {alias}: {code}")
+
+if 'cat.title=="زنان و زایمان" && code in gynecologyAliasCodes' not in source:
+    errors.append("D&C alias results are not explicitly scoped to the gynecology category")
+
 print(f"Laboratory aliases checked: {len(aliases)}")
 print(f"Distinct target codes checked: {len(targets)}")
 print(f"Required search regressions checked: {len(required_queries)}")
