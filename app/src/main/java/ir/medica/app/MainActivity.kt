@@ -885,6 +885,8 @@ class MainActivity : Activity() {
     }
 
     private val labAliasMap=mapOf(
+                // Tissue transglutaminase antibody (IgA)
+                "ttg" to listOf("803625"), "antittg" to listOf("803625"), "tt iga" to listOf("803625"), "ttiga" to listOf("803625"), "tissue transglutaminase" to listOf("803625"), "tissuetransglutaminase" to listOf("803625"), "transglutaminaseiga" to listOf("803625"), "antitissue transglutaminase" to listOf("803625"), "آنتیترانسگلوتامیناز" to listOf("803625"), "ترانسگلوتامیناز" to listOf("803625"),
                 // Hematology and routine panels
                 "cbc" to listOf("802000"), "hemogram" to listOf("802000"), "bloodcount" to listOf("802000"), "completebloodcount" to listOf("802000"), "شمارشکاملخون" to listOf("802000"), "cbcdiff" to listOf("802000"),
                 "آزمایشکاملخون" to listOf("802000"), "شمارشسلولهایخون" to listOf("802000"), "سلولهایخون" to listOf("802000"), "هموگرام" to listOf("802000"), "سیبیسی" to listOf("802000"),
